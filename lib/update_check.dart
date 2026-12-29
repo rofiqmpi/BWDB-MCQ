@@ -7,10 +7,14 @@ import 'package:http/http.dart' as http;
 import 'update_download_stub.dart'
     if (dart.library.io) 'update_download_io.dart';
 
-/// Current build number — bump together with pubspec version.
-const int kBuildNumber = 4;
-const String _versionUrl =
-    'https://raw.githubusercontent.com/rofiqmpi/BWDB-MCQ/main/assets/version.json';
+/// Build number injected automatically by CI (GitHub run number) —
+/// every build is higher than the last, no manual bump ever.
+const int kBuildNumber = int.fromEnvironment('BUILD_NUMBER', defaultValue: 4);
+const String _runsUrl =
+    'https://api.github.com/repos/rofiqmpi/BWDB-MCQ/actions/runs'
+    '?branch=main&status=success&per_page=1';
+const String _apkUrl =
+    'https://github.com/rofiqmpi/BWDB-MCQ/releases/download/v1.0.0/bwdb-mcq.apk';
 
 /// Full-bleed bottom update bar: flush with left, right and bottom edges,
 /// an overlay layer ON TOP of the home content (content does not move).
@@ -38,14 +42,19 @@ class _UpdateNoticeState extends State<UpdateNotice> {
   Future<void> _check() async {
     try {
       final http.Response r = await http
-          .get(Uri.parse(_versionUrl))
+          .get(Uri.parse(_runsUrl))
           .timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return;
       final Map<String, dynamic> j =
           jsonDecode(r.body) as Map<String, dynamic>;
-      final int build = (j['build'] as num?)?.toInt() ?? 0;
+      final List<dynamic> runs = j['workflow_runs'] as List<dynamic>? ?? [];
+      final int build = runs.isEmpty
+          ? 0
+          : ((runs.first as Map<String, dynamic>)['run_number'] as num?)
+                  ?.toInt() ??
+              0;
       if (build > kBuildNumber && mounted) {
-        setState(() => _url = j['url'] as String?);
+        setState(() => _url = _apkUrl);
       }
     } catch (_) {
       // Offline or fetch failed: no bar, app works as before.
