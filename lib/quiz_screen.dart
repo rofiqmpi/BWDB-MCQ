@@ -276,6 +276,42 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 
+
+  /// Reset this day's answers so the user can test themselves again
+  /// from scratch (practice and exam both start blank).
+  Future<void> _resetAnswers() async {
+    final bool? yes = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('আবার শুরু করবে?'),
+        content: const Text(
+            'এই দিনের সব উত্তর মুছে যাবে, নিজেকে আবার যাচাই করতে পারবে।'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('না'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('হ্যাঁ, আবার শুরু'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await widget.progress.resetDay(widget.day.day);
+    if (!mounted) return;
+    setState(() {
+      _practiceAnswers.clear();
+      _examAnswers.clear();
+      _flags.clear();
+      _pos = 0;
+      _submitted = false;
+      _elapsed = 0;
+      _remaining = _examSeconds;
+    });
+  }
+
   Future<void> _toggleFlag() async {
     setState(() {
       if (_flags.contains(_qi)) {
@@ -405,6 +441,18 @@ class _QuizScreenState extends State<QuizScreen> {
                             shadows: floatShadow,
                           ),
                         ),
+                      TextButton(
+                        onPressed: _resetAnswers,
+                        child: const Text(
+                          '↺ আবার শুরু',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            shadows: floatShadow,
+                          ),
+                        ),
+                      ),
                       TextButton(
                         onPressed: _toggleFlag,
                         child: Text(
