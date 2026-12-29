@@ -203,53 +203,6 @@ List<_Bookmark> _bookmarks(List<DayData> days, ProgressStore progress) {
 }
 
 /// Back button + title row, same pattern as the other screens.
-class _Header extends StatelessWidget {
-  const _Header({required this.title, this.subtitle});
-
-  final String title;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            RoundBackButton(onPressed: () => Navigator.of(context).pop()),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  color: ink,
-                  shadows: floatShadow,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (subtitle != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(
-            subtitle!,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFFFFE600),
-              shadows: floatShadow,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 /// Rainbow scaffold shell shared by every library sub-screen.
 class _Shell extends StatelessWidget {
   const _Shell({
@@ -268,24 +221,12 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: RainbowBackground(
-        kind: kind,
-        texture: texture,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _Header(title: title, subtitle: subtitle),
-                const SizedBox(height: 16),
-                Expanded(child: child),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return ScrollableRainbowShell(
+      kind: kind,
+      texture: texture,
+      title: title,
+      subtitle: subtitle,
+      child: child,
     );
   }
 }
