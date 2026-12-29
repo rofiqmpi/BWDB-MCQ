@@ -445,6 +445,29 @@ class _ScrollableRainbowShellState extends State<ScrollableRainbowShell> {
             ),
           ),
           const ColoredBox(color: Color(0x4DFFFFFF)),
+          // Textures repeat along the whole scroll length so no
+          // part of a long screen is ever blank.
+          for (int i = 0; i < 6; i++)
+            Align(
+              alignment: Alignment(
+                i.isEven ? 0.9 : -0.9,
+                -0.92 + i * 0.37,
+              ),
+              child: IgnorePointer(
+                child: Transform.rotate(
+                  angle: i.isEven ? -0.28 : 0.24,
+                  child: Text(
+                    i.isEven ? widget.texture : '✓',
+                    style: TextStyle(
+                      fontSize: 380,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Align(
             alignment: const Alignment(-0.9, 0.55),
             child: IgnorePointer(
