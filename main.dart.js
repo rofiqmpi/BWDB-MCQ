@@ -33601,7 +33601,7 @@ m1(){var s=0,r=A.J(t.CX),q,p=2,o=[],n=this,m,l,k,j,i,h,g,f
 var $async$m1=A.K(function(a,b){if(a===1){o.push(b)
 s=p}while(true)switch(s){case 0:p=4
 s=7
-return A.O(A.auv(A.iT("https://rofiqmpi.github.io/bwdb-mcq/days.json")).zT(B.zb),$async$m1)
+return A.O(A.auv(A.iT("https://raw.githubusercontent.com/rofiqmpi/bwdb-mcq-app/main/assets/days.json")).zT(B.zb),$async$m1)
 case 7:m=b
 if(m.b!==200){q=null
 s=1
