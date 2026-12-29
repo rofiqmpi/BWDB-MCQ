@@ -463,7 +463,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       const Spacer(),
                       if (_mode == QuizMode.practice && _streak >= 2)
                         Text(
-                          '🔥 ${bn(_streak)} টানা ঠিক',
+                          '🔥 ${bn(_streak)}',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
@@ -484,6 +484,11 @@ class _QuizScreenState extends State<QuizScreen> {
                           ),
                         ),
                       TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         onPressed: _resetAnswers,
                         child: const Text(
                           '↺ আবার শুরু',
@@ -496,6 +501,11 @@ class _QuizScreenState extends State<QuizScreen> {
                         ),
                       ),
                       TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         onPressed: _toggleFlag,
                         child: Text(
                           _flags.contains(_qi) ? '⚑ রেখেছ' : '⚑ পরে',
