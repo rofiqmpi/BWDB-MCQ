@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rofiqmpi.bwdbmcq"
+    namespace = "com.bwdb.mcq"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.rofiqmpi.bwdbmcq"
+        applicationId = "com.bwdb.mcq"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
