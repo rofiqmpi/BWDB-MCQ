@@ -106,38 +106,66 @@ class RainbowBackground extends StatelessWidget {
           const Positioned.fill(
             child: ColoredBox(color: Color(0x4DFFFFFF)),
           ),
-          // Several translucent textures per screen, not just one '?'.
-          for (final (String glyph, double size, Alignment align, double dx,
-              double dy) in <(String, double, Alignment, double, double)>[
-            (texture, 520, textureAlignment, 60, -40),
-            ('!', 300, Alignment.bottomLeft, -30, 60),
-            ('✓', 220, Alignment.centerLeft, -50, 0),
-            ('★', 150, Alignment.bottomRight, 20, -30),
-            ('?', 130, Alignment.topLeft, -20, -20),
-          ])
-            Positioned.fill(
-              child: Align(
-                alignment: align,
-                child: IgnorePointer(
-                  child: Transform.translate(
-                    offset: Offset(dx, dy),
-                    child: Text(
-                      glyph,
-                      style: TextStyle(
-                        fontSize: size,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white.withValues(alpha: 0.13),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          // Random texture design per screen (user direction
+          // 2026-12-29): every screen gets its own arrangement —
+          // different glyphs, places, sizes, tilts, 3D-style shadows.
+          // Seeded by screen kind + main texture so a screen keeps
+          // its own design instead of reshuffling on every rebuild.
+          ..._textures(),
           child,
         ],
       ),
     );
+  }
+}
+
+  List<Widget> _textures() {
+    final math.Random r = math.Random(kind.index * 131 + texture.hashCode);
+    const List<String> pool = <String>['?', '✓', '!', '★', '✎', '➜'];
+    final List<Widget> out = <Widget>[];
+    for (int i = 0; i < 6; i++) {
+      final String glyph = i == 0 ? texture : pool[r.nextInt(pool.length)];
+      final double size = i == 0 ? 420 + r.nextInt(160).toDouble() : 110 + r.nextInt(240).toDouble();
+      final Alignment align = i == 0
+          ? textureAlignment
+          : Alignment(r.nextDouble() * 2 - 1, r.nextDouble() * 2 - 1);
+      final double angle = (r.nextDouble() - 0.5) * 0.9; // tilted
+      final double alpha = 0.08 + r.nextDouble() * 0.08;
+      out.add(
+        Positioned.fill(
+          child: Align(
+            alignment: align,
+            child: IgnorePointer(
+              child: Transform.rotate(
+                angle: angle,
+                child: Text(
+                  glyph,
+                  style: TextStyle(
+                    fontSize: size,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white.withValues(alpha: alpha),
+                    shadows: <Shadow>[
+                      Shadow(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        offset: const Offset(7, 7),
+                        blurRadius: 2,
+                      ),
+                      Shadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        offset: const Offset(-4, -4),
+                        blurRadius: 2,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return out;
   }
 }
 

@@ -128,13 +128,16 @@ class _LessonScreenState extends State<LessonScreen> {
                       top: 120,
                       right: -70,
                       child: IgnorePointer(
-                        child: Text(
+                        child: Transform.rotate(
+                          angle: -0.28,
+                          child: Text(
                           '?',
                           style: TextStyle(
                             fontSize: 520,
                             height: 1,
                             fontWeight: FontWeight.w900,
                             color: Colors.white.withValues(alpha: 0.16),
+                          ),
                           ),
                         ),
                       ),
