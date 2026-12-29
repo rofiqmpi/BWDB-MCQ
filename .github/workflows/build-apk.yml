@@ -85,7 +85,7 @@ jobs:
 
       # Same Flutter code also builds the website.
       - name: Build website (Flutter web)
-        run: flutter build web --release --base-href /bwdb-mcq-app/
+        run: flutter build web --release --base-href /BWDB-MCQ/
 
       - name: Publish website to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
