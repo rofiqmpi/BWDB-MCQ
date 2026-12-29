@@ -34587,8 +34587,8 @@ A.SO.prototype={
 $3(a,b,c){return A.acl(new A.SN(this.a,J.Nh(b)))},
 $S:264}
 A.SN.prototype={
-$2(a,b){var s=null,r=B.d.d8(b.d/800,0.72,1),q=18*r,p=52*r,o=t.p,n=this.a,m=this.b,l=19*r
-return new A.c7(new A.b_(22,q,22,22*r),A.dU(A.c([A.e3(A.c([new A.AC(A.id(14),A.afQ("assets/logo.png",s,p,p),s),B.vd,A.dU(A.c([A.aH("BWDB MCQ",s,s,s,A.bn(s,s,B.y,s,s,s,s,s,s,s,s,24*r,s,s,B.A,s,s,!0,s,s,s,s,s,B.r,s,s),s),A.aH("\u0985\u09ab\u09bf\u09b8 \u09b8\u09b9\u09be\u09af\u09bc\u0995 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",s,s,s,A.bn(s,s,B.i,s,s,s,s,s,s,s,s,15*r,s,s,B.al,s,s,!0,s,s,s,s,s,B.r,s,s),s)],o),B.ab,B.I)],o),B.a2,B.I),A.bZ(s,34*r,s),A.aH("\u09aa\u09cd\u09b0\u09a4\u09bf\u09a6\u09bf\u09a8 \u09e7\u09e6\u09e6\u099f\u09be\n\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u0964 \u09ac\u09cd\u09af\u09b8\u0964",s,s,s,A.bn(s,s,B.y,s,s,s,s,s,s,s,s,44*r,s,s,B.A,s,1.15,!0,s,s,s,s,s,B.r,s,s),s),A.bZ(s,14*r,s),A.aH("\u09ac\u09be\u0982\u09b2\u09be, \u0987\u0982\u09b0\u09c7\u099c\u09bf, \u0997\u09a3\u09bf\u09a4, \u09b8\u09be\u09a7\u09be\u09b0\u09a3 \u099c\u09cd\u099e\u09be\u09a8 \u2014 \u09e8\u09eb\u099f\u09be \u0995\u09b0\u09c7\u0964 \u0989\u09a4\u09cd\u09a4\u09b0\u09c7 \u099a\u09be\u09aa \u09a6\u09bf\u09b2\u09c7\u0987 \u09a0\u09bf\u0995/\u09ad\u09c1\u09b2 \u0986\u09b0 \u09ac\u09cd\u09af\u09be\u0996\u09cd\u09af\u09be\u0964 \u09aa\u09cd\u09b0\u09a4\u09bf\u09a6\u09bf\u09a8 \u09b8\u0995\u09be\u09b2\u09c7 \u09a8\u09a4\u09c1\u09a8 \u09a6\u09bf\u09a8\u09c7\u09b0 \u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u0964",s,s,s,A.bn(s,s,B.i,s,s,s,s,s,s,s,s,16*r,s,s,B.c9,s,1.45,!0,s,s,s,s,s,B.r,s,s),s),B.b1,new A.e2(n.Sd(m),new A.SL(n,a,m),21*r,l,s),A.bZ(s,q,s),new A.e2("\u09b8\u09ac \u09a6\u09bf\u09a8 \u09a6\u09c7\u0996\u09cb",new A.SM(n,a),20*r,l,s),A.bZ(s,6*r,s),new A.KR(r,s)],o),B.ab,B.I),s)},
+$2(a,b){var s=null,r=B.d.d8(b.d/800,0.72,1),q=18*r,p=52*r,o=24*r,n=t.p,m=this.a,l=this.b,k=19*r
+return new A.c7(new A.b_(22,q,22,22*r),A.dU(A.c([A.e3(A.c([new A.AC(A.id(14),A.afQ("assets/logo.png",s,p,p),s),B.vd,A.dU(A.c([A.aH("BWDB MCQ",s,s,s,A.bn(s,s,B.y,s,s,s,s,s,s,s,s,o,s,s,B.A,s,s,!0,s,s,s,s,s,B.r,s,s),s),A.aH("\u0985\u09ab\u09bf\u09b8 \u09b8\u09b9\u09be\u09af\u09bc\u0995 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",s,s,s,A.bn(s,s,B.i,s,s,s,s,s,s,s,s,15*r,s,s,B.al,s,s,!0,s,s,s,s,s,B.r,s,s),s)],n),B.ab,B.I)],n),B.a2,B.I),A.bZ(s,34*r,s),A.aH("\u09aa\u09cd\u09b0\u09a4\u09bf\u09a6\u09bf\u09a8 \u09e7\u09e6\u09e6\u099f\u09be\n\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u0964 \u09ac\u09cd\u09af\u09b8\u0964",s,s,s,A.bn(s,s,B.y,s,s,s,s,s,s,s,s,44*r,s,s,B.A,s,1.15,!0,s,s,s,s,s,B.r,s,s),s),A.bZ(s,14*r,s),A.aH("\u09ac\u09be\u0982\u09b2\u09be, \u0987\u0982\u09b0\u09c7\u099c\u09bf, \u0997\u09a3\u09bf\u09a4, \u09b8\u09be\u09a7\u09be\u09b0\u09a3 \u099c\u09cd\u099e\u09be\u09a8 \u2014 \u09e8\u09eb\u099f\u09be \u0995\u09b0\u09c7\u0964 \u0989\u09a4\u09cd\u09a4\u09b0\u09c7 \u099a\u09be\u09aa \u09a6\u09bf\u09b2\u09c7\u0987 \u09a0\u09bf\u0995/\u09ad\u09c1\u09b2 \u0986\u09b0 \u09ac\u09cd\u09af\u09be\u0996\u09cd\u09af\u09be\u0964 \u09aa\u09cd\u09b0\u09a4\u09bf\u09a6\u09bf\u09a8 \u09b8\u0995\u09be\u09b2\u09c7 \u09a8\u09a4\u09c1\u09a8 \u09a6\u09bf\u09a8\u09c7\u09b0 \u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u0964",s,s,s,A.bn(s,s,B.i,s,s,s,s,s,s,s,s,16*r,s,s,B.c9,s,1.45,!0,s,s,s,s,s,B.r,s,s),s),B.b1,new A.e2(m.Sd(l),new A.SL(m,a,l),21*r,k,s),A.bZ(s,q,s),new A.e2("\u09b8\u09ac \u09a6\u09bf\u09a8 \u09a6\u09c7\u0996\u09cb",new A.SM(m,a),20*r,k,s),A.bZ(s,o,s),new A.KR(r,s)],n),B.ab,B.I),s)},
 $S:70}
 A.SL.prototype={
 $0(){return this.a.X0(this.b,this.c)},
@@ -35278,7 +35278,7 @@ if(J.nc(k))f=0
 else{i=A.a9x(h.a(J.Ng(k)).i(0,"run_number"))
 i=i==null?null:B.d.cY(i)
 f=i==null?0:i}j=f
-if(j>40&&n.c!=null)n.ad(new A.a8Z(n))
+if(j>41&&n.c!=null)n.ad(new A.a8Z(n))
 p=2
 s=6
 break
