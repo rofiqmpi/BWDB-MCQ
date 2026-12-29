@@ -117,8 +117,6 @@ class RainbowBackground extends StatelessWidget {
       ),
     );
   }
-}
-
   List<Widget> _textures() {
     final math.Random r = math.Random(kind.index * 131 + texture.hashCode);
     const List<String> pool = <String>['?', '✓', '!', '★', '✎', '➜'];
