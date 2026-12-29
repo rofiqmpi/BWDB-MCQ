@@ -174,7 +174,9 @@ class _LessonScreenState extends State<LessonScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const SizedBox(height: 52),
+                            SizedBox(
+                              height: (q.topic ?? '').length > 16 ? 96 : 52,
+                            ),
                             Text(
                               '${q.subject} · পুরো টপিকটা সহজ করে পড়ো',
                               style: const TextStyle(
@@ -221,27 +223,40 @@ class _LessonScreenState extends State<LessonScreen> {
           ),
           // Solid (opaque) header bar: back button fixed; the ONE topic
           // title morphs from big-under-button into the header on scroll.
+          // Header background = exact top slice of the screen
+          // background (same gradient, same veil), clipped to the
+          // header height, so it blends invisibly.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                // Same colours/direction as the top slice of the
-                // scrolling background, so the header blends in
-                // invisibly instead of showing a different colour.
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[
-                    for (final Color c in rainbow.sublist(0, 4))
-                      Color.lerp(c, Colors.white, 0.30)!,
-                  ],
+            child: ClipRect(
+              child: SizedBox(
+                height: 76 + MediaQuery.paddingOf(context).top,
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: screenH,
+                  child: SizedBox(
+                    height: screenH,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: <Color>[
+                                for (int i = 0; i < 6; i++) ...rainbow,
+                              ],
+                            ),
+                          ),
+                        ),
+                        const ColoredBox(color: Color(0x4DFFFFFF)),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: SizedBox(height: 76),
               ),
             ),
           ),
