@@ -63,7 +63,7 @@ class BwdbApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: ink),
-        fontFamily: 'SolaimanLipi',
+        fontFamily: 'Roboto',
       ),
       home: SplashScreen(days: days, progress: progress),
     );

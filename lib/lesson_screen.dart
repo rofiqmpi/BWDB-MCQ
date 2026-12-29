@@ -82,7 +82,8 @@ class _LessonScreenState extends State<LessonScreen> {
           child: Text(
             p,
             style: TextStyle(
-              fontSize: heading ? 21 : 17.5,
+              fontFamily: 'SolaimanLipi',
+              fontSize: heading ? 23 : 19.5,
               height: 1.6,
               fontWeight: heading ? FontWeight.w900 : FontWeight.w600,
               color: heading ? const Color(0xFF312E81) : ink,

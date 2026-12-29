@@ -322,7 +322,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   // No scrolling: question and explanation shrink to
                   // fit (FittedBox) so one screen always holds all.
                   Flexible(
-                    flex: 3,
+                    flex: 2,
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: FittedBox(
@@ -348,15 +348,27 @@ class _QuizScreenState extends State<QuizScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  for (int i = 0; i < q.options.length; i++)
-                    _OptionRow(
-                      letter: _keys[i],
-                      letterColor: _keyColors[i],
-                      text: q.options[i],
-                      state: _optionState(i, chosen, revealed),
-                      onTap: () => _choose(i),
+                  // Options sit in the centre of the display, big.
+                  Expanded(
+                    flex: 4,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (int i = 0; i < q.options.length; i++) ...<Widget>[
+                            if (i > 0) const SizedBox(height: 12),
+                            _OptionRow(
+                              letter: _keys[i],
+                              letterColor: _keyColors[i],
+                              text: q.options[i],
+                              state: _optionState(i, chosen, revealed),
+                              onTap: () => _choose(i),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
+                  ),
                   Flexible(
                     flex: 2,
                     child: revealed
@@ -521,37 +533,48 @@ class _OptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Color textColor = ink;
-    Color? wash;
+    Color wash = Colors.white.withValues(alpha: 0.20);
+    Color border = Colors.white.withValues(alpha: 0.55);
     if (state == _OptionState.correct) {
       textColor = const Color(0xFF0B6E2F);
-      wash = const Color(0xFF34C759).withValues(alpha: 0.25);
+      wash = const Color(0xFF34C759).withValues(alpha: 0.35);
+      border = const Color(0xFF0B6E2F);
     } else if (state == _OptionState.wrong) {
       textColor = const Color(0xFFB00020);
-      wash = const Color(0xFFFF3B30).withValues(alpha: 0.22);
+      wash = const Color(0xFFFF3B30).withValues(alpha: 0.30);
+      border = const Color(0xFFB00020);
     } else if (state == _OptionState.selected) {
-      wash = Colors.white.withValues(alpha: 0.35);
+      wash = Colors.white.withValues(alpha: 0.60);
+      border = Colors.white;
     }
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
         decoration: BoxDecoration(
           color: wash,
-          border: Border(
-            bottom: BorderSide(
-              color: Colors.white.withValues(alpha: 0.55),
-            ),
-          ),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: border, width: 1.6),
         ),
         child: Row(
           children: <Widget>[
-            Text(
-              letter,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: letterColor,
-                shadows: floatShadow,
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: letterColor.withValues(alpha: 0.22),
+              ),
+              child: Text(
+                letter,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                  color: letterColor,
+                  shadows: floatShadow,
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -559,19 +582,23 @@ class _OptionRow extends StatelessWidget {
               child: Text(
                 text,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
                   color: textColor,
                   shadows: floatShadow,
                 ),
               ),
             ),
-            if (state == _OptionState.correct)
-              const Icon(Icons.check_circle,
-                  color: Color(0xFF0B6E2F), size: 26),
+            if (state == _OptionState.selected ||
+                state == _OptionState.correct)
+              Icon(Icons.check_circle,
+                  color: state == _OptionState.correct
+                      ? const Color(0xFF0B6E2F)
+                      : letterColor,
+                  size: 30),
             if (state == _OptionState.wrong)
               const Icon(Icons.cancel,
-                  color: Color(0xFFB00020), size: 26),
+                  color: Color(0xFFB00020), size: 30),
           ],
         ),
       ),
