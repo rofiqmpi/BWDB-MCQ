@@ -277,5 +277,5 @@ class RoundBackButton extends StatelessWidget {
 
 /// Soft shadow that makes colourful text float on the gradient.
 const List<Shadow> floatShadow = <Shadow>[
-  Shadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 10),
+  Shadow(color: Color(0x59FFFFFF), offset: Offset(0, 1), blurRadius: 0),
 ];
