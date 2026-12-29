@@ -65,41 +65,6 @@ class BwdbApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: ink),
         fontFamily: 'Roboto',
       ),
-      builder: (BuildContext context, Widget? child) {
-        // Status-bar scrim on every screen, splash included: solid deep
-        // indigo at the very top, fading gradually to fully transparent
-        // below the status bar, blending into the rainbow background.
-        // White status icons stay readable on the solid top.
-        final double topInset = MediaQuery.paddingOf(context).top;
-        return Stack(
-          children: <Widget>[
-            if (child != null) child,
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: topInset + 72,
-              child: const IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: <Color>[
-                        ink,
-                        Color(0xCC1E1B4B),
-                        Color(0x661E1B4B),
-                        Color(0x001E1B4B),
-                      ],
-                      stops: <double>[0, 0.35, 0.7, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
       home: SplashScreen(days: days, progress: progress),
     );
   }

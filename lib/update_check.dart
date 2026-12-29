@@ -8,7 +8,7 @@ import 'update_download_stub.dart'
     if (dart.library.io) 'update_download_io.dart';
 
 /// Current build number — bump together with pubspec version.
-const int kBuildNumber = 2;
+const int kBuildNumber = 3;
 const String _versionUrl =
     'https://raw.githubusercontent.com/rofiqmpi/BWDB-MCQ/main/assets/version.json';
 
