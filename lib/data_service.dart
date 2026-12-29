@@ -103,8 +103,13 @@ class ProgressStore {
     }
   }
 
-  Future<void> _write(int day, Map<String, dynamic> data) =>
-      _prefs.setString(_key(day), jsonEncode(data));
+  /// Set by FirebaseSync: mirrors every write to the user's cloud ID.
+  void Function(int day, Map<String, dynamic> data)? onWrite;
+
+  Future<void> _write(int day, Map<String, dynamic> data) async {
+    await _prefs.setString(_key(day), jsonEncode(data));
+    onWrite?.call(day, data);
+  }
 
   Map<int, int> answers(int day) {
     final Map<String, dynamic> raw =

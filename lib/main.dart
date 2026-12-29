@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data_service.dart';
+import 'firebase_sync.dart';
 import 'home_screen.dart';
 import 'models.dart';
 import 'widgets.dart';
@@ -28,12 +29,18 @@ Future<void> main() async {
   final List<DayData> local = await data.loadLocal();
   final ValueNotifier<List<DayData>> days =
       ValueNotifier<List<DayData>>(local);
+  final ProgressStore progress = ProgressStore(prefs);
   runApp(
     BwdbApp(
       days: days,
-      progress: ProgressStore(prefs),
+      progress: progress,
     ),
   );
+  // Background sign-in: silent anonymous ID per user, progress
+  // preserved in the cloud under that ID.
+  final FirebaseSync sync = FirebaseSync(prefs);
+  progress.onWrite = sync.pushDay;
+  unawaited(sync.init());
   // Silent online refresh: new days arrive without reinstall or update,
   // then stay cached for offline use. Failure changes nothing.
   unawaited(
