@@ -154,7 +154,6 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
-          ),
           const UpdateNotice(scale: 1),
         ],
       ),
