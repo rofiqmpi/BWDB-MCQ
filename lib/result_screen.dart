@@ -8,7 +8,7 @@ import 'widgets.dart';
 
 /// Result screen — fits one phone screen, never scrolls. Wrong answers
 /// are reviewed one at a time on their own pager screen.
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   const ResultScreen({
     super.key,
     required this.day,
@@ -28,6 +28,19 @@ class ResultScreen extends StatelessWidget {
   /// Exam results apply negative marking (-0.25 per wrong answer);
   /// practice results do not.
   final bool examMode;
+
+  @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  int _wrongPos = 0;
+  DayData get day => widget.day;
+  ProgressStore get progress => widget.progress;
+  Map<int, int> get answers => widget.answers;
+  List<int> get indices => widget.indices;
+  int? get elapsedSeconds => widget.elapsedSeconds;
+  bool get examMode => widget.examMode;
 
   int get _score => indices
       .where((int i) => answers[i] == day.questions[i].answer)
@@ -128,7 +141,7 @@ class ResultScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 14 * s),
                     Center(child: _ScoreRing(ratio: ratio, scoreText: _scoreText,
-                        total: indices.length, size: 195 * s)),
+                        total: indices.length, size: 165 * s)),
                     SizedBox(height: 10 * s),
                     Center(
                       child: Text(
@@ -175,24 +188,105 @@ class ResultScreen extends StatelessWidget {
                         ),
                       ),
                     ],
-                    SizedBox(height: 14 * s),
-                    // Subject breakdown in two compact columns.
-                    for (int r = 0; r < subjects.length; r += 2)
+                    SizedBox(height: 16 * s),
+                    // Subject rows with progress lines, like the
+                    // approved result design.
+                    for (final MapEntry<String, List<int>> e in subjects)
                       Padding(
-                        padding: EdgeInsets.symmetric(vertical: 4 * s),
+                        padding: EdgeInsets.symmetric(vertical: 5 * s),
                         child: Row(
                           children: <Widget>[
-                            Expanded(child: _SubjectCell(subjects[r], s)),
-                            const SizedBox(width: 18),
+                            SizedBox(
+                              width: 105 * s,
+                              child: Text(
+                                e.key,
+                                style: TextStyle(
+                                  fontSize: 16 * s,
+                                  fontWeight: FontWeight.w800,
+                                  color: ink,
+                                  shadows: floatShadow,
+                                ),
+                              ),
+                            ),
                             Expanded(
-                              child: r + 1 < subjects.length
-                                  ? _SubjectCell(subjects[r + 1], s)
-                                  : const SizedBox.shrink(),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: e.value[1] == 0
+                                      ? 0
+                                      : e.value[0] / e.value[1],
+                                  minHeight: 5 * s,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: 0.45),
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                          Color(0xFFFFE600)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Text(
+                              '${bn(e.value[0])}/${bn(e.value[1])}',
+                              style: TextStyle(
+                                fontSize: 16 * s,
+                                fontWeight: FontWeight.w900,
+                                color: ink,
+                                shadows: floatShadow,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    const Spacer(),
+                    SizedBox(height: 18 * s),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        _LinkText(
+                          label: 'ভুলগুলো আবার দাও',
+                          scale: s,
+                          underline: true,
+                          onTap: _wrong.isEmpty
+                              ? null
+                              : () {
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute<void>(
+                                      builder: (BuildContext context) =>
+                                          QuizScreen(
+                                        day: day,
+                                        progress: progress,
+                                        onlyIndices: _wrong,
+                                      ),
+                                    ),
+                                  );
+                                },
+                        ),
+                        _LinkText(
+                          label: 'সব দিন দেখো',
+                          scale: s,
+                          onTap: () => Navigator.of(context).popUntil(
+                            (Route<dynamic> r) => r.isFirst,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12 * s),
+                    Center(
+                      child: _LinkText(
+                        label: 'পুরো দিন আবার দাও',
+                        scale: s,
+                        onTap: () async {
+                          await progress.resetDay(day.day);
+                          if (!context.mounted) return;
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext context) =>
+                                  QuizScreen(day: day, progress: progress),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    SizedBox(height: 16 * s),
                     if (_wrong.isEmpty)
                       Center(
                         child: Text(
@@ -205,73 +299,150 @@ class ResultScreen extends StatelessWidget {
                           ),
                         ),
                       )
-                    else ...<Widget>[
-                      PillButton(
-                        label: 'ভুলগুলো দেখো (${bn(_wrong.length)})',
-                        fontSize: 19 * s,
-                        verticalPadding: 14 * s,
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext context) =>
-                                  WrongReviewScreen(
-                                day: day,
-                                answers: answers,
-                                wrong: _wrong,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      SizedBox(height: 12 * s),
-                      PillButton(
-                        label: 'ভুলগুলো আবার দাও',
-                        fontSize: 19 * s,
-                        verticalPadding: 14 * s,
-                        onPressed: () {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext context) => QuizScreen(
-                                day: day,
-                                progress: progress,
-                                onlyIndices: _wrong,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                    SizedBox(height: 12 * s),
-                    PillButton(
-                      label: 'দিন ${bn(day.day)} আবার দাও',
-                      fontSize: 19 * s,
-                      verticalPadding: 14 * s,
-                      onPressed: () async {
-                        await progress.resetDay(day.day);
-                        if (!context.mounted) {
-                          return;
-                        }
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute<void>(
-                            builder: (BuildContext context) =>
-                                QuizScreen(day: day, progress: progress),
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 12 * s),
-                    PillButton(
-                      label: 'হোমে ফিরো',
-                      fontSize: 19 * s,
-                      verticalPadding: 14 * s,
-                      onPressed: () => Navigator.of(context).popUntil(
-                        (Route<dynamic> route) => route.isFirst,
-                      ),
-                    ),
+                    else
+                      Expanded(child: _wrongReview(s)),
                   ],
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _wrongReview(double s) {
+    const List<String> keys = <String>['ক', 'খ', 'গ', 'ঘ'];
+    final int qi = _wrong[_wrongPos.clamp(0, _wrong.length - 1)];
+    final Question q = day.questions[qi];
+    final int? chosen = answers[qi];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'ভুলগুলো দেখে নাও (${bn(_wrong.length)}টা)',
+          style: TextStyle(
+            fontSize: 18 * s,
+            fontWeight: FontWeight.w900,
+            color: ink,
+            shadows: floatShadow,
+          ),
+        ),
+        SizedBox(height: 8 * s),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '${bn(_wrongPos + 1)}. ${q.text}',
+                  style: TextStyle(
+                    fontSize: 16 * s,
+                    height: 1.4,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                    shadows: floatShadow,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  chosen == null
+                      ? 'উত্তর দাওনি'
+                      : 'তোমার উত্তর: ${keys[chosen]}. ${q.options[chosen]}',
+                  style: TextStyle(
+                    fontSize: 15 * s,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFB00020),
+                    shadows: floatShadow,
+                  ),
+                ),
+                Text(
+                  'সঠিক: ${keys[q.answer]}. ${q.options[q.answer]}',
+                  style: TextStyle(
+                    fontSize: 15 * s,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0B6E2F),
+                    shadows: floatShadow,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  q.explanation,
+                  style: TextStyle(
+                    fontFamily: 'SolaimanLipi',
+                    fontSize: 16 * s,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                    shadows: floatShadow,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            _PagerText(
+              label: '← আগের ভুল',
+              enabled: _wrongPos > 0,
+              onTap: () => setState(() => _wrongPos--),
+            ),
+            Text(
+              '${bn(_wrongPos + 1)}/${bn(_wrong.length)}',
+              style: TextStyle(
+                fontSize: 16 * s,
+                fontWeight: FontWeight.w900,
+                color: ink,
+                shadows: floatShadow,
+              ),
+            ),
+            _PagerText(
+              label: 'পরের ভুল →',
+              enabled: _wrongPos < _wrong.length - 1,
+              onTap: () => setState(() => _wrongPos++),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _LinkText extends StatelessWidget {
+  const _LinkText({
+    required this.label,
+    required this.scale,
+    required this.onTap,
+    this.underline = false,
+  });
+
+  final String label;
+  final double scale;
+  final VoidCallback? onTap;
+  final bool underline;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: underline
+            ? const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFFFE600), width: 3),
+                ),
+              )
+            : null,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 16 * scale,
+            fontWeight: FontWeight.w900,
+            color: underline ? const Color(0xFFFFE600) : ink,
+            shadows: floatShadow,
           ),
         ),
       ),
@@ -315,7 +486,7 @@ class _ScoreRing extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    '$scoreText/${bn(total)}',
+                    scoreText,
                     style: TextStyle(
                       fontSize: size * (scoreText.length > 2 ? 0.20 : 0.25),
                       fontWeight: FontWeight.w900,
@@ -324,7 +495,7 @@ class _ScoreRing extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${bn((value * 100).round())}%',
+                    '${bn(total)}টির মধ্যে · ${bn((value * 100).round())}%',
                     style: TextStyle(
                       fontSize: size * 0.14,
                       fontWeight: FontWeight.w800,
@@ -363,7 +534,7 @@ class _RingPainter extends CustomPainter {
     // Pale fill colour inside the ring.
     final Paint fill = Paint()
       ..style = PaintingStyle.fill
-      ..color = Colors.white.withValues(alpha: 0.35);
+      ..color = Colors.white.withValues(alpha: 0.92);
     canvas.drawCircle(center, radius - 9, fill);
     if (ratio <= 0) return;
     final Paint shadow = Paint()
