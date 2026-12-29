@@ -144,7 +144,7 @@ class HomeScreen extends StatelessWidget {
                             );
                           },
                         ),
-                        SizedBox(height: 6 * s),
+                        SizedBox(height: 24 * s),
                         _Slogan(scale: s),
                       ],
                     ),
