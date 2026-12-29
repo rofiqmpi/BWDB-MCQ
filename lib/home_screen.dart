@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'data_service.dart';
 import 'day_screen.dart';
 import 'models.dart';
+import 'update_check.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -39,7 +40,9 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: RainbowBackground(
+      body: Stack(
+        children: <Widget>[
+          RainbowBackground(
         kind: BgKind.home,
         child: SafeArea(
           child: ValueListenableBuilder<List<DayData>>(
@@ -151,6 +154,9 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
+          ),
+          const UpdateNotice(scale: 1),
+        ],
       ),
     );
   }
@@ -226,7 +232,9 @@ class _DaysScreenState extends State<DaysScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: RainbowBackground(
+      body: Stack(
+        children: <Widget>[
+          RainbowBackground(
         kind: BgKind.home,
         child: SafeArea(
           child: Padding(
