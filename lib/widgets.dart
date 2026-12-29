@@ -170,7 +170,7 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter oldDelegate) => false;
 }
 
-BoxDecoration _glossyDecoration(double radius) {
+BoxDecoration _glossyDecoration(double radius, {bool pressed = false}) {
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
     gradient: LinearGradient(
@@ -187,12 +187,12 @@ BoxDecoration _glossyDecoration(double radius) {
     boxShadow: <BoxShadow>[
       BoxShadow(
         color: ink.withValues(alpha: 0.28),
-        offset: const Offset(0, 6),
+        offset: Offset(0, pressed ? 1 : 6),
       ),
       BoxShadow(
         color: ink.withValues(alpha: 0.25),
-        offset: const Offset(0, 14),
-        blurRadius: 24,
+        offset: Offset(0, pressed ? 3 : 14),
+        blurRadius: pressed ? 6 : 24,
       ),
     ],
   );
@@ -232,13 +232,14 @@ class _PillButtonState extends State<PillButton> {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
-        transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0),
+        transform: Matrix4.translationValues(0, _pressed ? 6 : 0, 0)
+          ..scaleByDouble(_pressed ? 0.97 : 1.0, _pressed ? 0.97 : 1.0, 1, 1),
         width: double.infinity,
         padding: EdgeInsets.symmetric(
           horizontal: 24,
           vertical: widget.verticalPadding,
         ),
-        decoration: _glossyDecoration(999),
+        decoration: _glossyDecoration(999, pressed: _pressed),
         child: Text(
           widget.label,
           textAlign: TextAlign.center,
