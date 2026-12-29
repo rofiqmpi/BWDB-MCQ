@@ -23,7 +23,7 @@ class DataService {
 
   static const String _cacheKey = 'days_cache_v1';
   static const String remoteUrl =
-      'https://rofiqmpi.github.io/bwdb-mcq/days.json';
+      'https://raw.githubusercontent.com/rofiqmpi/bwdb-mcq-app/main/assets/days.json';
 
   List<DayData> _parse(String raw) {
     final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
