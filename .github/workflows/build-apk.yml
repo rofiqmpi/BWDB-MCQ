@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      HAS_KEYSTORE: 'false'
     steps:
       - uses: actions/checkout@v4
 
@@ -39,11 +39,26 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
-      - name: Decode permanent keystore
-        if: ${{ env.HAS_KEYSTORE == 'true' }}
+      - name: Permanent keystore (generate once, encrypted in repo)
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/bwdb-mcq.jks"
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            if [ -f android/keystore/bwdb-mcq.jks.enc ]; then
+              openssl enc -d -aes-256-cbc -pbkdf2 -in android/keystore/bwdb-mcq.jks.enc -out "$RUNNER_TEMP/bwdb-mcq.jks" -pass env:KEYSTORE_PASSWORD
+            else
+              keytool -genkeypair -v -keystore "$RUNNER_TEMP/bwdb-mcq.jks" -alias "${KEY_ALIAS:-bwdb}" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" -dname "CN=BWDB MCQ, O=ROFIQUL, C=BD"
+              mkdir -p android/keystore
+              openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/bwdb-mcq.jks" -out android/keystore/bwdb-mcq.jks.enc -pass env:KEYSTORE_PASSWORD
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git add android/keystore/bwdb-mcq.jks.enc
+              git commit -m "Add encrypted permanent keystore" && git push || true
+            fi
+            echo "HAS_KEYSTORE=true" >> "$GITHUB_ENV"
+          fi
 
       - name: Build release APK (arm64)
         env:
