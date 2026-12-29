@@ -33,7 +33,7 @@ jobs:
         run: |
           flutter create --platforms=android,web --org com.bwdb --project-name bwdb_mcq .
           rm -rf android/app/src/main/res/drawable-v21
-          git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/res android/app/build.gradle.kts android/build.gradle.kts android/settings.gradle.kts android/gradle.properties lib test pubspec.yaml analysis_options.yaml 2>/dev/null || true
+          git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/res android/app/build.gradle.kts android/build.gradle.kts android/settings.gradle.kts android/gradle.properties lib test web pubspec.yaml analysis_options.yaml 2>/dev/null || true
 
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
