@@ -1,0 +1,55 @@
+name: Build BWDB MCQ APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Fill in the generated Android scaffolding (Gradle wrapper etc.)
+      # without overwriting the committed source, manifest or icons.
+      - name: Generate missing platform files
+        run: |
+          flutter create --platforms=android --org com.rofiqmpi --project-name bwdb_mcq .
+          rm -rf android/app/src/main/kotlin/com/rofiqmpi/bwdb_mcq android/app/src/main/res/drawable-v21
+          git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/res android/app/build.gradle.kts android/build.gradle.kts android/settings.gradle.kts android/gradle.properties lib test pubspec.yaml analysis_options.yaml 2>/dev/null || true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Build release APK (arm64)
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk bwdb-mcq.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bwdb-mcq-apk
+          path: bwdb-mcq.apk
+
+      - name: Publish APK to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: BWDB MCQ v1.0.0
+          files: bwdb-mcq.apk
