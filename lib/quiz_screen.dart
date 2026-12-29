@@ -1,0 +1,583 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'data_service.dart';
+import 'models.dart';
+import 'result_screen.dart';
+import 'widgets.dart';
+
+enum QuizMode { practice, exam }
+
+class QuizScreen extends StatefulWidget {
+  const QuizScreen({
+    super.key,
+    required this.day,
+    required this.progress,
+    this.onlyIndices,
+  });
+
+  final DayData day;
+  final ProgressStore progress;
+
+  /// When set (retry-wrong), only these question indices are shown.
+  final List<int>? onlyIndices;
+
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  static const List<String> _keys = <String>['ক', 'খ', 'গ', 'ঘ'];
+  static const List<Color> _keyColors = <Color>[
+    Color(0xFFFF3B30),
+    Color(0xFF007AFF),
+    Color(0xFF34C759),
+    Color(0xFFAF52DE),
+  ];
+
+  late final List<int> _order;
+  late Map<int, int> _answers;
+  late Set<int> _flags;
+  QuizMode _mode = QuizMode.practice;
+  int _pos = 0;
+  int _elapsed = 0;
+  Timer? _timer;
+  Timer? _autoAdvance;
+
+  List<Question> get _questions => widget.day.questions;
+  int get _qi => _order[_pos];
+  Question get _question => _questions[_qi];
+
+  @override
+  void initState() {
+    super.initState();
+    _order = widget.onlyIndices ??
+        List<int>.generate(_questions.length, (int i) => i);
+    _answers = widget.progress.answers(widget.day.day);
+    _flags = widget.progress.flags(widget.day.day);
+    if (widget.onlyIndices != null) {
+      for (final int i in _order) {
+        _answers.remove(i);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _autoAdvance?.cancel();
+    super.dispose();
+  }
+
+  void _setMode(QuizMode mode) {
+    setState(() => _mode = mode);
+    _timer?.cancel();
+    if (mode == QuizMode.exam) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) {
+          setState(() => _elapsed++);
+        }
+      });
+    }
+  }
+
+  String get _timeText {
+    final String m = (_elapsed ~/ 60).toString().padLeft(2, '0');
+    final String s = (_elapsed % 60).toString().padLeft(2, '0');
+    return bn('$m:$s');
+  }
+
+  int get _streak {
+    int streak = 0;
+    for (int i = _qi; i >= 0; i--) {
+      if (_answers[i] == _questions[i].answer) {
+        streak++;
+      } else if (_answers.containsKey(i)) {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  Future<void> _choose(int option) async {
+    final bool already = _answers.containsKey(_qi);
+    setState(() => _answers[_qi] = option);
+    await widget.progress
+        .saveAnswers(widget.day.day, _answers, _flags);
+    if (_mode == QuizMode.practice && !already) {
+      if (option == _question.answer) {
+        HapticFeedback.lightImpact();
+        _autoAdvance?.cancel();
+        _autoAdvance = Timer(const Duration(milliseconds: 1400), () {
+          if (mounted && _pos < _order.length - 1) {
+            setState(() => _pos++);
+          }
+        });
+      } else {
+        HapticFeedback.heavyImpact();
+      }
+    }
+  }
+
+  Future<void> _toggleFlag() async {
+    setState(() {
+      if (_flags.contains(_qi)) {
+        _flags.remove(_qi);
+      } else {
+        _flags.add(_qi);
+      }
+    });
+    await widget.progress
+        .saveAnswers(widget.day.day, _answers, _flags);
+  }
+
+  void _submit() {
+    _timer?.cancel();
+    final int score = _order
+        .where((int i) => _answers[i] == _questions[i].answer)
+        .length;
+    if (widget.onlyIndices == null) {
+      widget.progress.saveBest(widget.day.day, score);
+    }
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ResultScreen(
+          day: widget.day,
+          progress: widget.progress,
+          answers: Map<int, int>.of(_answers),
+          indices: List<int>.of(_order),
+          elapsedSeconds: _mode == QuizMode.exam ? _elapsed : null,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Question q = _question;
+    final int? chosen = _answers[_qi];
+    final bool revealed = _mode == QuizMode.practice && chosen != null;
+    return Scaffold(
+      body: RainbowBackground(
+        kind: bgForSubject(q.subject),
+        textureAlignment: Alignment.bottomLeft,
+        child: SafeArea(
+          child: GestureDetector(
+            onHorizontalDragEnd: (DragEndDetails details) {
+              final double v = details.primaryVelocity ?? 0;
+              if (v < -250 && _pos < _order.length - 1) {
+                setState(() => _pos++);
+              } else if (v > 250 && _pos > 0) {
+                setState(() => _pos--);
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      RoundBackButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: 14),
+                      Text(
+                        'দিন ${bn(widget.day.day)}',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: ink,
+                          shadows: floatShadow,
+                        ),
+                      ),
+                      const Spacer(),
+                      _ModeSwitch(mode: _mode, onChanged: _setMode),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  _Dots(
+                    total: _order.length,
+                    current: _pos,
+                    answered: _order
+                        .map((int i) => _answers.containsKey(i))
+                        .toList(),
+                    onTap: (int i) => setState(() => _pos = i),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        q.subject,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFFFE600),
+                          shadows: floatShadow,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${bn(_pos + 1)}/${bn(_order.length)}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          shadows: floatShadow,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (_mode == QuizMode.practice && _streak >= 2)
+                        Text(
+                          '🔥 ${bn(_streak)} টানা ঠিক',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFFFE600),
+                            shadows: floatShadow,
+                          ),
+                        ),
+                      if (_mode == QuizMode.exam)
+                        Text(
+                          _timeText,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            shadows: floatShadow,
+                          ),
+                        ),
+                      TextButton(
+                        onPressed: _toggleFlag,
+                        child: Text(
+                          _flags.contains(_qi) ? '⚑ রেখেছ' : '⚑ পরে',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: _flags.contains(_qi)
+                                ? const Color(0xFFFF9500)
+                                : Colors.white,
+                            shadows: floatShadow,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            child: Text(
+                              q.text,
+                              key: ValueKey<int>(_qi),
+                              style: const TextStyle(
+                                fontSize: 27,
+                                height: 1.35,
+                                fontWeight: FontWeight.w900,
+                                color: ink,
+                                shadows: floatShadow,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          for (int i = 0; i < q.options.length; i++)
+                            _OptionRow(
+                              letter: _keys[i],
+                              letterColor: _keyColors[i],
+                              text: q.options[i],
+                              state: _optionState(i, chosen, revealed),
+                              onTap: () => _choose(i),
+                            ),
+                          if (revealed) ...<Widget>[
+                            const SizedBox(height: 16),
+                            Text(
+                              chosen == q.answer
+                                  ? '✓ ঠিক হয়েছে!'
+                                  : '✗ ভুল — সঠিক উত্তর '
+                                      '${_keys[q.answer]}',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: chosen == q.answer
+                                    ? const Color(0xFF0B6E2F)
+                                    : const Color(0xFFB00020),
+                                shadows: floatShadow,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              q.explanation,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                height: 1.45,
+                                fontWeight: FontWeight.w600,
+                                color: ink,
+                                shadows: floatShadow,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: <Widget>[
+                      _NavText(
+                        label: '← আগের',
+                        enabled: _pos > 0,
+                        onTap: () => setState(() => _pos--),
+                      ),
+                      const Spacer(),
+                      if (_pos < _order.length - 1)
+                        _NavText(
+                          label: 'পরের →',
+                          enabled: true,
+                          onTap: () => setState(() => _pos++),
+                        )
+                      else
+                        _NavText(
+                          label: 'জমা দাও ✓',
+                          enabled: true,
+                          onTap: _submit,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  _OptionState _optionState(int i, int? chosen, bool revealed) {
+    if (!revealed) {
+      return chosen == i ? _OptionState.selected : _OptionState.idle;
+    }
+    if (i == _question.answer) {
+      return _OptionState.correct;
+    }
+    if (i == chosen) {
+      return _OptionState.wrong;
+    }
+    return _OptionState.idle;
+  }
+}
+
+enum _OptionState { idle, selected, correct, wrong }
+
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({
+    required this.letter,
+    required this.letterColor,
+    required this.text,
+    required this.state,
+    required this.onTap,
+  });
+
+  final String letter;
+  final Color letterColor;
+  final String text;
+  final _OptionState state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Color textColor = ink;
+    Color? wash;
+    if (state == _OptionState.correct) {
+      textColor = const Color(0xFF0B6E2F);
+      wash = const Color(0xFF34C759).withValues(alpha: 0.25);
+    } else if (state == _OptionState.wrong) {
+      textColor = const Color(0xFFB00020);
+      wash = const Color(0xFFFF3B30).withValues(alpha: 0.22);
+    } else if (state == _OptionState.selected) {
+      wash = Colors.white.withValues(alpha: 0.35);
+    }
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 6),
+        decoration: BoxDecoration(
+          color: wash,
+          border: Border(
+            bottom: BorderSide(
+              color: Colors.white.withValues(alpha: 0.55),
+            ),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Text(
+              letter,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: letterColor,
+                shadows: floatShadow,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: textColor,
+                  shadows: floatShadow,
+                ),
+              ),
+            ),
+            if (state == _OptionState.correct)
+              const Icon(Icons.check_circle,
+                  color: Color(0xFF0B6E2F), size: 26),
+            if (state == _OptionState.wrong)
+              const Icon(Icons.cancel,
+                  color: Color(0xFFB00020), size: 26),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.mode, required this.onChanged});
+
+  final QuizMode mode;
+  final ValueChanged<QuizMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget segment(String label, QuizMode value) {
+      final bool active = mode == value;
+      return GestureDetector(
+        onTap: () => onChanged(value),
+        child: Container(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(
+            color: active
+                ? Colors.white.withValues(alpha: 0.85)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: active ? ink : Colors.white,
+              shadows: floatShadow,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          segment('অনুশীলন', QuizMode.practice),
+          segment('পরীক্ষা', QuizMode.exam),
+        ],
+      ),
+    );
+  }
+}
+
+class _Dots extends StatelessWidget {
+  const _Dots({
+    required this.total,
+    required this.current,
+    required this.answered,
+    required this.onTap,
+  });
+
+  final int total;
+  final int current;
+  final List<bool> answered;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: <Widget>[
+        for (int i = 0; i < total; i++)
+          GestureDetector(
+            onTap: () => onTap(i),
+            child: Container(
+              width: i == current ? 22 : 11,
+              height: 11,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: i == current
+                    ? const Color(0xFFFFE600)
+                    : answered[i]
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.35),
+                boxShadow: const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    offset: Offset(0, 1),
+                    blurRadius: 4,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _NavText extends StatelessWidget {
+  const _NavText({
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
+            color: enabled
+                ? const Color(0xFFFFE600)
+                : Colors.white.withValues(alpha: 0.4),
+            shadows: floatShadow,
+          ),
+        ),
+      ),
+    );
+  }
+}

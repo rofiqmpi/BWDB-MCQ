@@ -1,0 +1,276 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+/// The seven rainbow colours used on every screen.
+const List<Color> rainbow = <Color>[
+  Color(0xFFFF3B30),
+  Color(0xFFFF9500),
+  Color(0xFFFFCC00),
+  Color(0xFF34C759),
+  Color(0xFF00C7BE),
+  Color(0xFF007AFF),
+  Color(0xFFAF52DE),
+];
+
+const Color ink = Color(0xFF1E1B4B);
+
+/// One gradient style per screen, exactly as approved in the web version:
+/// home diagonal, Bangla circular, English horizontal, maths swirl,
+/// general knowledge slanted, result wave.
+enum BgKind { home, bangla, english, maths, general, result }
+
+BgKind bgForSubject(String subject) {
+  switch (subject) {
+    case 'বাংলা':
+      return BgKind.bangla;
+    case 'English':
+      return BgKind.english;
+    case 'গণিত':
+      return BgKind.maths;
+    default:
+      return BgKind.general;
+  }
+}
+
+/// Full-screen rainbow background with the medium-light white veil (~30%),
+/// a big translucent texture character, and no card boxes anywhere —
+/// content floats directly on the gradient.
+class RainbowBackground extends StatelessWidget {
+  const RainbowBackground({
+    super.key,
+    required this.kind,
+    required this.child,
+    this.texture = '?',
+    this.textureAlignment = Alignment.topRight,
+  });
+
+  final BgKind kind;
+  final Widget child;
+  final String texture;
+  final Alignment textureAlignment;
+
+  Gradient _gradient() {
+    switch (kind) {
+      case BgKind.home:
+        return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: rainbow,
+        );
+      case BgKind.bangla:
+        return const RadialGradient(
+          center: Alignment(-0.4, -0.5),
+          radius: 1.4,
+          colors: rainbow,
+        );
+      case BgKind.english:
+        return const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: rainbow,
+        );
+      case BgKind.maths:
+        return const SweepGradient(
+          center: Alignment(0.2, -0.2),
+          colors: <Color>[...rainbow, Color(0xFFFF3B30)],
+        );
+      case BgKind.general:
+        return const LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: rainbow,
+        );
+      case BgKind.result:
+        return const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: rainbow,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: _gradient()),
+      child: Stack(
+        children: <Widget>[
+          if (kind == BgKind.result) const _WaveOverlay(),
+          // Medium-light veil so the rainbow stays soft, never dark.
+          const Positioned.fill(
+            child: ColoredBox(color: Color(0x4DFFFFFF)),
+          ),
+          Positioned.fill(
+            child: Align(
+              alignment: textureAlignment,
+              child: IgnorePointer(
+                child: Transform.translate(
+                  offset: const Offset(60, -40),
+                  child: Text(
+                    texture,
+                    style: TextStyle(
+                      fontSize: 520,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white.withValues(alpha: 0.16),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Layered translucent arcs that give the result screen its wave feel.
+class _WaveOverlay extends StatelessWidget {
+  const _WaveOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: CustomPaint(painter: _WavePainter()),
+    );
+  }
+}
+
+class _WavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (int i = 0; i < rainbow.length; i++) {
+      final Paint paint = Paint()
+        ..color = rainbow[i].withValues(alpha: 0.20)
+        ..style = PaintingStyle.fill;
+      final double baseY = size.height * (0.35 + i * 0.10);
+      final Path path = Path()..moveTo(0, baseY);
+      for (double x = 0; x <= size.width; x += 8) {
+        final double y =
+            baseY + math.sin(x / size.width * math.pi * 2 + i) * 26;
+        path.lineTo(x, y);
+      }
+      path
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter oldDelegate) => false;
+}
+
+BoxDecoration _glossyDecoration(double radius) {
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: <Color>[
+        Colors.white.withValues(alpha: 0.85),
+        Colors.white.withValues(alpha: 0.35),
+        Colors.white.withValues(alpha: 0.15),
+      ],
+      stops: const <double>[0, 0.45, 1],
+    ),
+    border: Border.all(color: Colors.white.withValues(alpha: 0.95)),
+    boxShadow: <BoxShadow>[
+      BoxShadow(
+        color: ink.withValues(alpha: 0.28),
+        offset: const Offset(0, 6),
+      ),
+      BoxShadow(
+        color: ink.withValues(alpha: 0.25),
+        offset: const Offset(0, 14),
+        blurRadius: 24,
+      ),
+    ],
+  );
+}
+
+/// Slim, fully-round, glossy 3D pill button with one centred line of text.
+/// Pressing it sinks it down, like the approved web buttons.
+class PillButton extends StatefulWidget {
+  const PillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.fontSize = 20,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final double fontSize;
+
+  @override
+  State<PillButton> createState() => _PillButtonState();
+}
+
+class _PillButtonState extends State<PillButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onPressed();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 19),
+        decoration: _glossyDecoration(999),
+        child: Text(
+          widget.label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: widget.fontSize,
+            fontWeight: FontWeight.w800,
+            color: ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round glossy 3D back button with a centred chevron, on every screen
+/// that has one.
+class RoundBackButton extends StatelessWidget {
+  const RoundBackButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: _glossyDecoration(999),
+        child: const Icon(
+          Icons.chevron_left,
+          size: 30,
+          color: ink,
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft shadow that makes colourful text float on the gradient.
+const List<Shadow> floatShadow = <Shadow>[
+  Shadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 10),
+];
