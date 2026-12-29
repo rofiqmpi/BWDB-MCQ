@@ -243,15 +243,6 @@ class _QuizScreenState extends State<QuizScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  _Dots(
-                    total: _order.length,
-                    current: _pos,
-                    answered: _order
-                        .map((int i) => _answers.containsKey(i))
-                        .toList(),
-                    onTap: (int i) => setState(() => _pos = i),
-                  ),
-                  const SizedBox(height: 12),
                   Row(
                     children: <Widget>[
                       Text(
@@ -448,7 +439,16 @@ class _QuizScreenState extends State<QuizScreen> {
                         enabled: _pos > 0,
                         onTap: () => setState(() => _pos--),
                       ),
-                      const Spacer(),
+                      Expanded(
+                        child: _Dots(
+                          total: _order.length,
+                          current: _pos,
+                          answered: _order
+                              .map((int i) => _answers.containsKey(i))
+                              .toList(),
+                          onTap: (int i) => setState(() => _pos = i),
+                        ),
+                      ),
                       if (_pos < _order.length - 1)
                         _NavText(
                           label: 'পরের →',
@@ -631,30 +631,29 @@ class _Dots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 7,
-      runSpacing: 7,
+    // One line between prev/next, fading transparent to both sides.
+    final int start = (current - 4).clamp(0, total > 9 ? total - 9 : 0);
+    final int end = (start + 9).clamp(0, total);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        for (int i = 0; i < total; i++)
+        for (int i = start; i < end; i++)
           GestureDetector(
             onTap: () => onTap(i),
-            child: Container(
-              width: i == current ? 22 : 11,
-              height: 11,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: i == current
-                    ? const Color(0xFFFFE600)
-                    : answered[i]
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.35),
-                boxShadow: const <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x33000000),
-                    offset: Offset(0, 1),
-                    blurRadius: 4,
-                  ),
-                ],
+            child: Opacity(
+              opacity: 1 - (i - current).abs() * 0.16,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == current ? 20 : 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: i == current
+                      ? const Color(0xFFFFE600)
+                      : answered[i]
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.4),
+                ),
               ),
             ),
           ),
