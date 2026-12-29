@@ -117,16 +117,21 @@ class RainbowBackground extends StatelessWidget {
       ),
     );
   }
+}
+
   List<Widget> _textures() {
     final math.Random r = math.Random(kind.index * 131 + texture.hashCode);
     const List<String> pool = <String>['?', '✓', '!', '★', '✎', '➜'];
     final List<Widget> out = <Widget>[];
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 2; i++) {
       final String glyph = i == 0 ? texture : pool[r.nextInt(pool.length)];
-      final double size = i == 0 ? 420 + r.nextInt(160).toDouble() : 110 + r.nextInt(240).toDouble();
-      final Alignment align = i == 0
-          ? textureAlignment
-          : Alignment(r.nextDouble() * 2 - 1, r.nextDouble() * 2 - 1);
+      final double size = i == 0 ? 380 + r.nextInt(140).toDouble() : 220 + r.nextInt(160).toDouble();
+      // Max two per screen: one toward the top, one toward the
+      // bottom, never overlapping in a pile.
+      final Alignment align = Alignment(
+        r.nextDouble() * 1.6 - 0.8,
+        i == 0 ? -0.85 + r.nextDouble() * 0.3 : 0.55 + r.nextDouble() * 0.35,
+      );
       final double angle = (r.nextDouble() - 0.5) * 0.9; // tilted
       final double alpha = 0.08 + r.nextDouble() * 0.08;
       out.add(
