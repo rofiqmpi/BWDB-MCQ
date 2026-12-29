@@ -106,25 +106,34 @@ class RainbowBackground extends StatelessWidget {
           const Positioned.fill(
             child: ColoredBox(color: Color(0x4DFFFFFF)),
           ),
-          Positioned.fill(
-            child: Align(
-              alignment: textureAlignment,
-              child: IgnorePointer(
-                child: Transform.translate(
-                  offset: const Offset(60, -40),
-                  child: Text(
-                    texture,
-                    style: TextStyle(
-                      fontSize: 520,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white.withValues(alpha: 0.16),
+          // Several translucent textures per screen, not just one '?'.
+          for (final (String glyph, double size, Alignment align, double dx,
+              double dy) in <(String, double, Alignment, double, double)>[
+            (texture, 520, textureAlignment, 60, -40),
+            ('!', 300, Alignment.bottomLeft, -30, 60),
+            ('✓', 220, Alignment.centerLeft, -50, 0),
+            ('★', 150, Alignment.bottomRight, 20, -30),
+            ('?', 130, Alignment.topLeft, -20, -20),
+          ])
+            Positioned.fill(
+              child: Align(
+                alignment: align,
+                child: IgnorePointer(
+                  child: Transform.translate(
+                    offset: Offset(dx, dy),
+                    child: Text(
+                      glyph,
+                      style: TextStyle(
+                        fontSize: size,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white.withValues(alpha: 0.13),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
           child,
         ],
       ),
