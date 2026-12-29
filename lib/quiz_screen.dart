@@ -153,6 +153,9 @@ class _QuizScreenState extends State<QuizScreen> {
       await widget.progress
           .saveAnswers(widget.day.day, _practiceAnswers, _flags);
     }
+    if (_mode == QuizMode.practice) {
+      _showExplanation(option);
+    }
     if (_mode == QuizMode.practice && !already) {
       if (option == _question.answer) {
         HapticFeedback.lightImpact();
@@ -171,6 +174,106 @@ class _QuizScreenState extends State<QuizScreen> {
         HapticFeedback.heavyImpact();
       }
     }
+  }
+
+
+  void _showExplanation(int chosen) {
+    final Question q = _question;
+    final bool correct = chosen == q.answer;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (BuildContext ctx) => Container(
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(
+                  correct ? Icons.check_circle : Icons.cancel,
+                  color: correct
+                      ? const Color(0xFF0B6E2F)
+                      : const Color(0xFFB00020),
+                  size: 30,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  correct
+                      ? 'ঠিক হয়েছে!'
+                      : 'ভুল — সঠিক উত্তর ${_keys[q.answer]}',
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                    color: correct
+                        ? const Color(0xFF0B6E2F)
+                        : const Color(0xFFB00020),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Text(
+                  q.explanation,
+                  style: const TextStyle(
+                    fontFamily: 'SolaimanLipi',
+                    fontSize: 18,
+                    height: 1.55,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: <Widget>[
+                if (q.lesson != null)
+                  Expanded(
+                    child: PillButton(
+                      label: 'টপিকটা শিখো 📖',
+                      fontSize: 16,
+                      verticalPadding: 11,
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (BuildContext context) =>
+                                LessonScreen(question: q),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                if (q.lesson != null) const SizedBox(width: 12),
+                Expanded(
+                  child: PillButton(
+                    label: _pos < _order.length - 1 ? 'পরের প্রশ্ন →' : 'বন্ধ করো',
+                    fontSize: 16,
+                    verticalPadding: 11,
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      if (_pos < _order.length - 1) {
+                        setState(() => _pos++);
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _toggleFlag() async {
@@ -369,94 +472,23 @@ class _QuizScreenState extends State<QuizScreen> {
                       ),
                     ),
                   ),
-                  Flexible(
-                    flex: 2,
-                    child: revealed
+                  SizedBox(
+                    height: 44,
+                    child: _mode == QuizMode.exam
                         ? Align(
-                            alignment: Alignment.topLeft,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.topLeft,
-                              child: SizedBox(
-                                width:
-                                    MediaQuery.sizeOf(context).width - 44,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      chosen == q.answer
-                                          ? '✓ ঠিক হয়েছে!'
-                                          : '✗ ভুল — সঠিক উত্তর '
-                                              '${_keys[q.answer]}',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                        color: chosen == q.answer
-                                            ? const Color(0xFF0B6E2F)
-                                            : const Color(0xFFB00020),
-                                        shadows: floatShadow,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      q.explanation,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        height: 1.4,
-                                        fontWeight: FontWeight.w600,
-                                        color: ink,
-                                        shadows: floatShadow,
-                                      ),
-                                    ),
-                                    if (q.lesson != null) ...<Widget>[
-                                      const SizedBox(height: 10),
-                                      SizedBox(
-                                        width: 210,
-                                        child: PillButton(
-                                          label: 'টপিকটা শিখো 📖',
-                                          fontSize: 16,
-                                          verticalPadding: 10,
-                                          onPressed: () {
-                                            _autoAdvance?.cancel();
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute<void>(
-                                                builder: (BuildContext
-                                                        context) =>
-                                                    LessonScreen(
-                                                  question: q,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'পরীক্ষা চলছে — উত্তর শেষে ফলাফল, '
+                              'ভুল উত্তরে -${bn('0.25')}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                shadows: floatShadow,
                               ),
                             ),
                           )
-                        : _mode == QuizMode.exam
-                            ? Align(
-                                alignment: Alignment.topLeft,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 12),
-                                  child: Text(
-                                    'পরীক্ষা চলছে — উত্তর শেষে ফলাফল, '
-                                    'ভুল উত্তরে -${bn('0.25')}',
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                      shadows: floatShadow,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
+                        : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 12),
                   Row(
