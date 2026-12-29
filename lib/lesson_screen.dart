@@ -152,15 +152,30 @@ class LessonScreen extends StatelessWidget {
               ),
             ),
           ),
-          // Fixed back button, always reachable while scrolling.
+          // Fixed header while scrolling: back button + topic name.
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: RoundBackButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+              child: Row(
+                children: <Widget>[
+                  RoundBackButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      q.topic ?? 'টপিকটা শিখো',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: ink,
+                        shadows: floatShadow,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
