@@ -286,7 +286,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         },
                       ),
                     ),
-                    SizedBox(height: 16 * s),
+                    SizedBox(height: 20 * s),
                     if (_wrong.isEmpty)
                       Center(
                         child: Text(
@@ -300,7 +300,15 @@ class _ResultScreenState extends State<ResultScreen> {
                         ),
                       )
                     else
-                      Expanded(child: _wrongReview(s)),
+                      Center(
+                        child: _LinkText(
+                          label: 'ভুলগুলো দেখে নাও (${bn(_wrong.length)}টা)',
+                          scale: s,
+                          underline: true,
+                          onTap: () => _showWrongPopup(context, s),
+                        ),
+                      ),
+                    const Spacer(),
                   ],
                 ),
               );
@@ -311,7 +319,43 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
-  Widget _wrongReview(double s) {
+  void _showWrongPopup(BuildContext context, double s) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (BuildContext ctx) => StatefulBuilder(
+        builder: (BuildContext ctx, StateSetter setSheet) => Container(
+          margin: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                for (final Color c in rainbow)
+                  Color.lerp(c, Colors.white, 0.45)!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x55000000),
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: _wrongReview(s, setSheet),
+        ),
+      ),
+    );
+  }
+
+  Widget _wrongReview(double s, StateSetter setSheet) {
     const List<String> keys = <String>['ক', 'খ', 'গ', 'ঘ'];
     final int qi = _wrong[_wrongPos.clamp(0, _wrong.length - 1)];
     final Question q = day.questions[qi];
@@ -329,7 +373,7 @@ class _ResultScreenState extends State<ResultScreen> {
           ),
         ),
         SizedBox(height: 8 * s),
-        Expanded(
+        Flexible(
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,7 +431,7 @@ class _ResultScreenState extends State<ResultScreen> {
             _PagerText(
               label: '← আগের ভুল',
               enabled: _wrongPos > 0,
-              onTap: () => setState(() => _wrongPos--),
+              onTap: () => setSheet(() => _wrongPos--),
             ),
             Text(
               '${bn(_wrongPos + 1)}/${bn(_wrong.length)}',
@@ -401,7 +445,7 @@ class _ResultScreenState extends State<ResultScreen> {
             _PagerText(
               label: 'পরের ভুল →',
               enabled: _wrongPos < _wrong.length - 1,
-              onTap: () => setState(() => _wrongPos++),
+              onTap: () => setSheet(() => _wrongPos++),
             ),
           ],
         ),
