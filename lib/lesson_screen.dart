@@ -9,10 +9,36 @@ import 'widgets.dart';
 /// background gradient + '?' texture are INSIDE the scrollable content,
 /// so the background scrolls together with the text, never fixed behind.
 /// The round 3D back button stays fixed and reachable at the top.
-class LessonScreen extends StatelessWidget {
+class LessonScreen extends StatefulWidget {
   const LessonScreen({super.key, required this.question});
 
   final Question question;
+
+  @override
+  State<LessonScreen> createState() => _LessonScreenState();
+}
+
+class _LessonScreenState extends State<LessonScreen> {
+  final ScrollController _scroll = ScrollController();
+  double _t = 0; // 0 = big title under back button, 1 = in header
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final double t = (_scroll.offset / 90).clamp(0.0, 1.0);
+      if (t != _t) setState(() => _t = t);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Question get question => widget.question;
+
 
   bool _isHeading(String line) {
     // Strip leading emoji/bullets (e.g. '🔹 সহজে বোঝো', '📘 শতকরা').
@@ -79,6 +105,7 @@ class LessonScreen extends StatelessWidget {
           // Scrollable lesson; gradient + veil + texture live inside the
           // scroll content, so the background moves with the text.
           SingleChildScrollView(
+            controller: _scroll,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: screenH),
               child: DecoratedBox(
@@ -117,16 +144,7 @@ class LessonScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(
-                              q.topic ?? 'টপিকটা শিখো',
-                              style: const TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w900,
-                                color: ink,
-                                shadows: floatShadow,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 52),
                             Text(
                               '${q.subject} · পুরো টপিকটা সহজ করে পড়ো',
                               style: const TextStyle(
@@ -152,7 +170,27 @@ class LessonScreen extends StatelessWidget {
               ),
             ),
           ),
-          // Fixed header while scrolling: back button + topic name.
+          // Solid (opaque) header bar: back button fixed; the ONE topic
+          // title morphs from big-under-button into the header on scroll.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: <Color>[
+                    for (final Color c in rainbow)
+                      Color.lerp(c, Colors.white, 0.30)!,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: SizedBox(height: 76),
+              ),
+            ),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
@@ -161,21 +199,31 @@ class LessonScreen extends StatelessWidget {
                   RoundBackButton(
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      q.topic ?? 'টপিকটা শিখো',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: ink,
-                        shadows: floatShadow,
-                      ),
-                    ),
-                  ),
                 ],
+              ),
+            ),
+          ),
+          // Morphing title (single instance, never duplicated).
+          SafeArea(
+            child: IgnorePointer(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  22 + 60 * _t,
+                  84 - 56 * _t,
+                  22,
+                  0,
+                ),
+                child: Text(
+                  q.topic ?? 'টপিকটা শিখো',
+                  maxLines: _t > 0.5 ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 30 - 6 * _t,
+                    fontWeight: FontWeight.w900,
+                    color: ink,
+                    shadows: floatShadow,
+                  ),
+                ),
               ),
             ),
           ),
