@@ -25,3 +25,9 @@ flutter:
     - assets/days.json
     - assets/splash.png
     - assets/logo.png
+  fonts:
+    - family: SolaimanLipi
+      fonts:
+        - asset: assets/fonts/SolaimanLipi.ttf
+        - asset: assets/fonts/SolaimanLipi-Bold.ttf
+          weight: 700
