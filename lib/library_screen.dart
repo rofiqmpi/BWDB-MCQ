@@ -268,12 +268,24 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ScrollableRainbowShell(
-      kind: kind,
-      texture: texture,
-      title: title,
-      subtitle: subtitle,
-      child: child,
+    return Scaffold(
+      body: RainbowBackground(
+        kind: kind,
+        texture: texture,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _Header(title: title, subtitle: subtitle),
+                const SizedBox(height: 16),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

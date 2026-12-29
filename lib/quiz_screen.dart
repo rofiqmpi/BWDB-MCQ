@@ -294,76 +294,22 @@ class _QuizScreenState extends State<QuizScreen> {
   /// Reset this day's answers so the user can test themselves again
   /// from scratch (practice and exam both start blank).
   Future<void> _resetAnswers() async {
-    final bool? yes = await showModalBottomSheet<bool>(
+    final bool? yes = await showDialog<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext ctx) => Container(
-        margin: const EdgeInsets.all(14),
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              for (final Color c in rainbow)
-                Color.lerp(c, Colors.white, 0.45)!,
-            ],
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('আবার শুরু করবে?'),
+        content: const Text(
+            'এই দিনের সব উত্তর মুছে যাবে, নিজেকে আবার যাচাই করতে পারবে।'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('না'),
           ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x55000000),
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const Text(
-              'আবার শুরু করবে? ↺',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'এই দিনের সব উত্তর মুছে যাবে, নিজেকে আবার যাচাই করতে পারবে।',
-              style: TextStyle(
-                fontSize: 17,
-                height: 1.45,
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: PillButton(
-                    label: 'না, থাক',
-                    fontSize: 16,
-                    verticalPadding: 11,
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: PillButton(
-                    label: 'হ্যাঁ, আবার শুরু',
-                    fontSize: 16,
-                    verticalPadding: 11,
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('হ্যাঁ, আবার শুরু'),
+          ),
+        ],
       ),
     );
     if (yes != true) return;
@@ -517,7 +463,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       const Spacer(),
                       if (_mode == QuizMode.practice && _streak >= 2)
                         Text(
-                          '🔥 ${bn(_streak)}',
+                          '🔥 ${bn(_streak)} টানা ঠিক',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
@@ -538,11 +484,6 @@ class _QuizScreenState extends State<QuizScreen> {
                           ),
                         ),
                       TextButton(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
                         onPressed: _resetAnswers,
                         child: const Text(
                           '↺ আবার শুরু',
@@ -555,11 +496,6 @@ class _QuizScreenState extends State<QuizScreen> {
                         ),
                       ),
                       TextButton(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
                         onPressed: _toggleFlag,
                         child: Text(
                           _flags.contains(_qi) ? '⚑ রেখেছ' : '⚑ পরে',
