@@ -232,9 +232,7 @@ class _DaysScreenState extends State<DaysScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: <Widget>[
-          RainbowBackground(
+      body: RainbowBackground(
         kind: BgKind.home,
         child: SafeArea(
           child: Padding(
