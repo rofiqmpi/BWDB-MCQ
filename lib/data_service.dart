@@ -156,4 +156,87 @@ class ProgressStore {
     data['flag'] = <int>[];
     await _write(day, data);
   }
+
+  // --- Spaced repetition -------------------------------------------------
+  // Wrong answers come back after 1, then 3, then 7 days. Answering
+  // right advances the interval; wrong resets to 1 day. After the
+  // 7-day step answered right, the question graduates (removed).
+  static const String _srKey = 'spaced_repetition_v1';
+  static const List<int> _srIntervals = <int>[1, 3, 7];
+
+  static int get _todayEpochDay =>
+      DateTime.now().difference(DateTime(2020)).inDays;
+
+  Map<String, dynamic> _readSr() {
+    final String? raw = _prefs.getString(_srKey);
+    if (raw == null) return <String, dynamic>{};
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } on FormatException {
+      return <String, dynamic>{};
+    }
+  }
+
+  /// Record one answered question for spaced repetition.
+  Future<void> recordReview(int day, int index, bool correct) async {
+    final Map<String, dynamic> all = _readSr();
+    final String key = '$day:$index';
+    final Map<String, dynamic>? existing =
+        all[key] as Map<String, dynamic>?;
+    if (correct && existing == null) return; // never wrong: nothing to do
+    if (correct) {
+      final int step = (existing!['step'] as int? ?? 0) + 1;
+      if (step >= _srIntervals.length) {
+        all.remove(key); // graduated
+      } else {
+        all[key] = <String, dynamic>{
+          'due': _todayEpochDay + _srIntervals[step],
+          'step': step,
+        };
+      }
+    } else {
+      all[key] = <String, dynamic>{
+        'due': _todayEpochDay + _srIntervals[0],
+        'step': 0,
+      };
+    }
+    await _prefs.setString(_srKey, jsonEncode(all));
+  }
+
+  List<ReviewItem> allReviews() {
+    final List<ReviewItem> out = <ReviewItem>[];
+    _readSr().forEach((String key, dynamic value) {
+      final List<String> parts = key.split(':');
+      final Map<String, dynamic> v = value as Map<String, dynamic>;
+      out.add(ReviewItem(
+        day: int.parse(parts[0]),
+        index: int.parse(parts[1]),
+        dueDay: v['due'] as int? ?? 0,
+        step: v['step'] as int? ?? 0,
+      ));
+    });
+    out.sort((ReviewItem a, ReviewItem b) => a.dueDay.compareTo(b.dueDay));
+    return out;
+  }
+
+  /// Reviews due today or earlier.
+  List<ReviewItem> dueReviews() => allReviews()
+      .where((ReviewItem r) => r.dueDay <= _todayEpochDay)
+      .toList();
+}
+
+/// One spaced-repetition entry: a question to re-answer on [dueDay]
+/// (epoch day, days since 2020-01-01), at interval step [step].
+class ReviewItem {
+  const ReviewItem({
+    required this.day,
+    required this.index,
+    required this.dueDay,
+    required this.step,
+  });
+
+  final int day;
+  final int index;
+  final int dueDay;
+  final int step;
 }

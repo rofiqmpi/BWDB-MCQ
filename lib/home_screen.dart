@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data_service.dart';
 import 'day_screen.dart';
+import 'library_screen.dart';
 import 'models.dart';
 import 'update_check.dart';
 import 'widgets.dart';
@@ -261,7 +262,34 @@ class _DaysScreenState extends State<DaysScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
+                // Library hub: review / weak topics / search /
+                // bookmarks / syllabus. Home stays minimal; this
+                // lives on the all-days screen.
+                ValueListenableBuilder<List<DayData>>(
+                  valueListenable: widget.days,
+                  builder: (BuildContext context, List<DayData> list, _) {
+                    final int due = widget.progress.dueReviews().length;
+                    return PillButton(
+                      label: due > 0
+                          ? 'আমার পড়া · আজ রিভিউ ${bn(due)}টা বাকি'
+                          : 'আমার পড়া · রিভিউ, দুর্বল টপিক, খুঁজো',
+                      fontSize: 18,
+                      verticalPadding: 14,
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (BuildContext context) => LibraryScreen(
+                              days: list,
+                              progress: widget.progress,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 18),
                 Expanded(
                   child: ValueListenableBuilder<List<DayData>>(
                     valueListenable: widget.days,

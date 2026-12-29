@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'data_service.dart';
 import 'models.dart';
+import 'quiz_screen.dart';
 import 'widgets.dart';
 
 /// Topic lesson screen. Exception to the app's no-scroll rule (user
@@ -10,9 +12,19 @@ import 'widgets.dart';
 /// so the background scrolls together with the text, never fixed behind.
 /// The round 3D back button stays fixed and reachable at the top.
 class LessonScreen extends StatefulWidget {
-  const LessonScreen({super.key, required this.question});
+  const LessonScreen({
+    super.key,
+    required this.question,
+    this.day,
+    this.progress,
+  });
 
   final Question question;
+
+  /// When given, the lesson ends with a mini-test of up to 5 questions
+  /// from this topic.
+  final DayData? day;
+  final ProgressStore? progress;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
@@ -38,6 +50,20 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Question get question => widget.question;
+
+  /// Up to 5 question indices of this topic within the day.
+  List<int> _miniTestIndices() {
+    final DayData? day = widget.day;
+    if (day == null || widget.progress == null) return <int>[];
+    final List<int> out = <int>[];
+    for (int i = 0; i < day.questions.length && out.length < 5; i++) {
+      if (day.questions[i].topic == question.topic &&
+          question.topic != null) {
+        out.add(i);
+      }
+    }
+    return out;
+  }
 
 
   bool _isHeading(String line) {
@@ -160,6 +186,25 @@ class _LessonScreenState extends State<LessonScreen> {
                             ),
                             ..._lessonWidgets(q.lesson ?? ''),
                             const SizedBox(height: 34),
+                            if (_miniTestIndices().isNotEmpty) ...<Widget>[
+                              PillButton(
+                                label: 'ছোট্ট পরীক্ষা দাও '
+                                    '(${bn(_miniTestIndices().length)}টা প্রশ্ন) ✎',
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (BuildContext context) =>
+                                          QuizScreen(
+                                        day: widget.day!,
+                                        progress: widget.progress!,
+                                        onlyIndices: _miniTestIndices(),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                            ],
                             PillButton(
                               label: 'পড়া শেষ ✓ ফিরে যাও',
                               onPressed: () =>

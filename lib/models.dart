@@ -14,9 +14,11 @@ class Question {
     required this.explanation,
     this.topic,
     this.lesson,
+    this.previousYear,
   });
 
   factory Question.fromJson(Map<String, dynamic> json) {
+    final Object? py = json['py'];
     return Question(
       subject: json['s'] as String,
       text: json['q'] as String,
@@ -26,6 +28,11 @@ class Question {
       // Optional: older days without topic/lesson still load.
       topic: json['t'] as String?,
       lesson: json['l'] as String?,
+      // Previous-year marker: `true` means generically from a previous
+      // year, any other value (e.g. a year string) is kept as text.
+      previousYear: py == true
+          ? 'আগের বছর'
+          : (py == null || py == false ? null : py.toString()),
     );
   }
 
@@ -43,6 +50,10 @@ class Question {
   /// Detailed easy lesson for the topic, shown in Practice mode only.
   final String? lesson;
 
+  /// Previous-year label (e.g. আগের বছর or a specific year), if this
+  /// question came from a previous year's exam. Null otherwise.
+  final String? previousYear;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         's': subject,
         'q': text,
@@ -51,6 +62,7 @@ class Question {
         'e': explanation,
         if (topic != null) 't': topic,
         if (lesson != null) 'l': lesson,
+        if (previousYear != null) 'py': previousYear,
       };
 }
 

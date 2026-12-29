@@ -15,9 +15,10 @@ const List<Color> rainbow = <Color>[
 
 const Color ink = Color(0xFF1E1B4B);
 
-/// One gradient style per screen, exactly as approved in the web version:
-/// home diagonal, Bangla circular, English horizontal, maths swirl,
-/// general knowledge slanted, result wave.
+/// One gradient style per screen: home diagonal and result wave keep the
+/// full rainbow; each subject gets its own rainbow-family subset and
+/// direction — Bangla warm circular, English blue horizontal, maths
+/// green swirl, general knowledge purple slanted.
 enum BgKind { home, bangla, english, maths, general, result }
 
 BgKind bgForSubject(String subject) {
@@ -33,6 +34,40 @@ BgKind bgForSubject(String subject) {
   }
 }
 
+/// Identity colour per subject, drawn from the rainbow family so badges,
+/// dots and highlights stay recognisable per subject on every screen.
+Color subjectColor(String subject) {
+  switch (subject) {
+    case 'বাংলা':
+      return const Color(0xFFFF3B30);
+    case 'English':
+      return const Color(0xFF007AFF);
+    case 'গণিত':
+      return const Color(0xFF34C759);
+    case 'সাধারণ জ্ঞান':
+      return const Color(0xFFAF52DE);
+    default:
+      return ink;
+  }
+}
+
+/// Identity glyph per subject, used as the background texture character
+/// and anywhere a one-character subject mark is needed.
+String subjectGlyph(String subject) {
+  switch (subject) {
+    case 'বাংলা':
+      return 'অ';
+    case 'English':
+      return 'A';
+    case 'গণিত':
+      return '∑';
+    case 'সাধারণ জ্ঞান':
+      return '★';
+    default:
+      return '?';
+  }
+}
+
 /// The gradient for each screen kind. Exposed so the lesson screen can put
 /// the gradient INSIDE its scrollable content (background scrolls together
 /// with the text, per user direction 2026-12-29).
@@ -45,27 +80,50 @@ Gradient gradientFor(BgKind kind) {
         colors: rainbow,
       );
     case BgKind.bangla:
+      // Warm subset of the rainbow: red, orange, yellow, pink, purple.
       return const RadialGradient(
         center: Alignment(-0.4, -0.5),
         radius: 1.4,
-        colors: rainbow,
+        colors: <Color>[
+          Color(0xFFFF3B30),
+          Color(0xFFFF9500),
+          Color(0xFFFFCC00),
+          Color(0xFFFF2D55),
+          Color(0xFFAF52DE),
+        ],
       );
     case BgKind.english:
+      // Cool subset: blue, teal, purple, left to right.
       return const LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
-        colors: rainbow,
+        colors: <Color>[
+          Color(0xFF007AFF),
+          Color(0xFF00C7BE),
+          Color(0xFFAF52DE),
+        ],
       );
     case BgKind.maths:
+      // Green, teal and yellow swirl (first colour repeated to close it).
       return const SweepGradient(
         center: Alignment(0.2, -0.2),
-        colors: <Color>[...rainbow, Color(0xFFFF3B30)],
+        colors: <Color>[
+          Color(0xFF34C759),
+          Color(0xFF00C7BE),
+          Color(0xFFFFCC00),
+          Color(0xFF34C759),
+        ],
       );
     case BgKind.general:
+      // Purple, blue and orange, slanted bottom-left to top-right.
       return const LinearGradient(
         begin: Alignment.bottomLeft,
         end: Alignment.topRight,
-        colors: rainbow,
+        colors: <Color>[
+          Color(0xFFAF52DE),
+          Color(0xFF007AFF),
+          Color(0xFFFF9500),
+        ],
       );
     case BgKind.result:
       return const LinearGradient(
@@ -120,7 +178,16 @@ class RainbowBackground extends StatelessWidget {
 
   List<Widget> _textures() {
     final math.Random r = math.Random(kind.index * 131 + texture.hashCode);
-    const List<String> pool = <String>['?', '✓', '!', '★', '✎', '➜'];
+    // Texture glyphs follow the subject identity; home and result keep
+    // the original mixed pool. The first glyph is always `texture`.
+    final List<String> pool = switch (kind) {
+      BgKind.bangla => const <String>['অ', 'আ', '✓'],
+      BgKind.english => const <String>['A', 'a', '✓'],
+      BgKind.maths => const <String>['∑', 'π', '÷', '✓'],
+      BgKind.general => const <String>['★', '◎', '✓'],
+      BgKind.home || BgKind.result =>
+        const <String>['?', '✓', '!', '★', '✎', '➜'],
+    };
     final List<Widget> out = <Widget>[];
     for (int i = 0; i < 2; i++) {
       final String glyph = i == 0 ? texture : pool[r.nextInt(pool.length)];

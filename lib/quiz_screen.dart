@@ -55,6 +55,7 @@ class _QuizScreenState extends State<QuizScreen> {
   bool _submitted = false;
   Timer? _timer;
   Timer? _autoAdvance;
+  final Set<int> _srRecorded = <int>{};
 
   List<Question> get _questions => widget.day.questions;
   int get _qi => _order[_pos];
@@ -148,7 +149,16 @@ class _QuizScreenState extends State<QuizScreen> {
 
   Future<void> _choose(int option) async {
     final bool already = _answers.containsKey(_qi);
+    HapticFeedback.selectionClick();
     setState(() => _answers[_qi] = option);
+    if (_mode == QuizMode.practice && _srRecorded.add(_qi)) {
+      // Spaced repetition: wrong answers return in 1/3/7 days.
+      widget.progress.recordReview(
+        widget.day.day,
+        _qi,
+        option == _question.answer,
+      );
+    }
     if (_mode == QuizMode.practice) {
       await widget.progress
           .saveAnswers(widget.day.day, _practiceAnswers, _flags);
@@ -248,7 +258,11 @@ class _QuizScreenState extends State<QuizScreen> {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (BuildContext context) =>
-                                LessonScreen(question: q),
+                                LessonScreen(
+                                  question: q,
+                                  day: widget.day,
+                                  progress: widget.progress,
+                                ),
                           ),
                         );
                       },
@@ -339,6 +353,14 @@ class _QuizScreenState extends State<QuizScreen> {
     if (widget.onlyIndices == null) {
       widget.progress.saveBest(widget.day.day, score);
     }
+    if (_mode == QuizMode.exam) {
+      for (final int i in _order) {
+        if (_answers.containsKey(i) && _srRecorded.add(i)) {
+          widget.progress
+              .recordReview(widget.day.day, i, _answers[i] == _questions[i].answer);
+        }
+      }
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => ResultScreen(
@@ -361,6 +383,7 @@ class _QuizScreenState extends State<QuizScreen> {
     return Scaffold(
       body: RainbowBackground(
         kind: bgForSubject(q.subject),
+        texture: subjectGlyph(q.subject),
         textureAlignment: Alignment.bottomLeft,
         child: SafeArea(
           child: GestureDetector(
@@ -401,13 +424,32 @@ class _QuizScreenState extends State<QuizScreen> {
                     children: <Widget>[
                       Text(
                         q.subject,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
-                          color: Color(0xFFFFE600),
+                          color: subjectColor(q.subject),
                           shadows: floatShadow,
                         ),
                       ),
+                      if (q.previousYear != null) ...<Widget>[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '★ ${q.previousYear}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(width: 12),
                       Text(
                         '${bn(_pos + 1)}/${bn(_order.length)}',
@@ -582,7 +624,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
 enum _OptionState { idle, selected, correct, wrong }
 
-class _OptionRow extends StatelessWidget {
+class _OptionRow extends StatefulWidget {
   const _OptionRow({
     required this.letter,
     required this.letterColor,
@@ -596,6 +638,18 @@ class _OptionRow extends StatelessWidget {
   final String text;
   final _OptionState state;
   final VoidCallback onTap;
+
+  @override
+  State<_OptionRow> createState() => _OptionRowState();
+}
+
+class _OptionRowState extends State<_OptionRow> {
+  bool _pressed = false;
+
+  String get letter => widget.letter;
+  Color get letterColor => widget.letterColor;
+  String get text => widget.text;
+  _OptionState get state => widget.state;
 
   @override
   Widget build(BuildContext context) {
@@ -614,10 +668,19 @@ class _OptionRow extends StatelessWidget {
       wash = Colors.white.withValues(alpha: 0.60);
       border = Colors.white;
     }
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0)
+          ..scaleByDouble(_pressed ? 0.97 : 1.0, _pressed ? 0.97 : 1.0, 1, 1),
+        transformAlignment: Alignment.center,
         padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
         decoration: BoxDecoration(
           color: wash,
@@ -658,11 +721,18 @@ class _OptionRow extends StatelessWidget {
             ),
             if (state == _OptionState.selected ||
                 state == _OptionState.correct)
-              Icon(Icons.check_circle,
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.4, end: 1),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.elasticOut,
+                builder: (BuildContext context, double scale, Widget? child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Icon(Icons.check_circle,
                   color: state == _OptionState.correct
                       ? const Color(0xFF0B6E2F)
                       : letterColor,
                   size: 30),
+              ),
             if (state == _OptionState.wrong)
               const Icon(Icons.cancel,
                   color: Color(0xFFB00020), size: 30),

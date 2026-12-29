@@ -130,7 +130,7 @@ class DayHubScreen extends StatelessWidget {
                       caption: 'প্রতিটা টপিক সহজ করে বোঝানো',
                       onPressed: () => _push(
                         context,
-                        TopicsScreen(day: day),
+                        TopicsScreen(day: day, progress: progress),
                       ),
                     ),
                     SizedBox(height: 16 * s),
@@ -212,9 +212,10 @@ class _Step extends StatelessWidget {
 /// group; topics are paginated six per page — no scrolling anywhere.
 /// Tapping a topic opens its lesson.
 class TopicsScreen extends StatefulWidget {
-  const TopicsScreen({super.key, required this.day});
+  const TopicsScreen({super.key, required this.day, required this.progress});
 
   final DayData day;
+  final ProgressStore progress;
 
   @override
   State<TopicsScreen> createState() => _TopicsScreenState();
@@ -328,7 +329,11 @@ class _TopicsScreenState extends State<TopicsScreen> {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (BuildContext context) =>
-                                      LessonScreen(question: slice[i]),
+                                      LessonScreen(
+                                        question: slice[i],
+                                        day: widget.day,
+                                        progress: widget.progress,
+                                      ),
                                 ),
                               );
                             },
