@@ -267,24 +267,31 @@ class _PillButtonState extends State<PillButton> {
 
 /// Round glossy 3D back button with a centred chevron, on every screen
 /// that has one.
-class RoundBackButton extends StatelessWidget {
+class RoundBackButton extends StatefulWidget {
   const RoundBackButton({super.key, required this.onPressed});
-
   final VoidCallback onPressed;
+  @override
+  State<RoundBackButton> createState() => _RoundBackButtonState();
+}
 
+class _RoundBackButtonState extends State<RoundBackButton> {
+  bool _pressed = false;
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onPressed,
-      child: Container(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onPressed,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0)
+          ..scaleByDouble(_pressed ? 0.92 : 1, _pressed ? 0.92 : 1, 1, 1),
+        transformAlignment: Alignment.center,
         width: 46,
         height: 46,
         decoration: _glossyDecoration(999),
-        child: const Icon(
-          Icons.chevron_left,
-          size: 30,
-          color: ink,
-        ),
+        child: const Icon(Icons.chevron_left, size: 30, color: ink),
       ),
     );
   }
