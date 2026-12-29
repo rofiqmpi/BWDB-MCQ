@@ -48,105 +48,102 @@ class HomeScreen extends StatelessWidget {
               final DayData latest = list.last;
               return LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints box) {
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
-                    child: ConstrainedBox(
-                      constraints:
-                          BoxConstraints(minHeight: box.maxHeight - 40),
-                      child: IntrinsicHeight(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  // No scrolling anywhere: everything scales to fit one
+                  // screen, even short phones (~360x640).
+                  final double s =
+                      (box.maxHeight / 800).clamp(0.72, 1.0).toDouble();
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(22, 18 * s, 22, 22 * s),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
                           children: <Widget>[
-                            Row(
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.asset(
+                                'assets/logo.png',
+                                width: 52 * s,
+                                height: 52 * s,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Image.asset(
-                                    'assets/logo.png',
-                                    width: 52,
-                                    height: 52,
+                                Text(
+                                  'BWDB MCQ',
+                                  style: TextStyle(
+                                    fontSize: 24 * s,
+                                    fontWeight: FontWeight.w900,
+                                    color: ink,
+                                    shadows: floatShadow,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                const Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      'BWDB MCQ',
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w900,
-                                        color: ink,
-                                        shadows: floatShadow,
-                                      ),
-                                    ),
-                                    Text(
-                                      'অফিস সহায়ক পরীক্ষা',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                        shadows: floatShadow,
-                                      ),
-                                    ),
-                                  ],
+                                Text(
+                                  'অফিস সহায়ক পরীক্ষা',
+                                  style: TextStyle(
+                                    fontSize: 15 * s,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    shadows: floatShadow,
+                                  ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 34),
-                            const Text(
-                              'প্রতিদিন ২০টা\nপ্রশ্ন। ব্যস।',
-                              style: TextStyle(
-                                fontSize: 44,
-                                height: 1.15,
-                                fontWeight: FontWeight.w900,
-                                color: ink,
-                                shadows: floatShadow,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            const Text(
-                              'বাংলা, ইংরেজি, গণিত, সাধারণ জ্ঞান — ৫টা করে। '
-                              'উত্তরে চাপ দিলেই ঠিক/ভুল আর ব্যাখ্যা। '
-                              'প্রতিদিন সকালে নতুন দিনের প্রশ্ন।',
-                              style: TextStyle(
-                                fontSize: 16,
-                                height: 1.45,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                shadows: floatShadow,
-                              ),
-                            ),
-                            // Flexible space keeps the buttons low on tall
-                            // phones without overflowing small ones.
-                            const Spacer(),
-                            const SizedBox(height: 36),
-                            PillButton(
-                              label: _continueLabel(latest),
-                              fontSize: 21,
-                              onPressed: () => _openDay(context, latest),
-                            ),
-                            const SizedBox(height: 18),
-                            PillButton(
-                              label: 'সব দিন দেখো',
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (BuildContext context) =>
-                                        DaysScreen(
-                                      days: days,
-                                      progress: progress,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 6),
-                            const _Slogan(),
                           ],
                         ),
-                      ),
+                        SizedBox(height: 34 * s),
+                        Text(
+                          'প্রতিদিন ২০টা\nপ্রশ্ন। ব্যস।',
+                          style: TextStyle(
+                            fontSize: 44 * s,
+                            height: 1.15,
+                            fontWeight: FontWeight.w900,
+                            color: ink,
+                            shadows: floatShadow,
+                          ),
+                        ),
+                        SizedBox(height: 14 * s),
+                        Text(
+                          'বাংলা, ইংরেজি, গণিত, সাধারণ জ্ঞান — ৫টা করে। '
+                          'উত্তরে চাপ দিলেই ঠিক/ভুল আর ব্যাখ্যা। '
+                          'প্রতিদিন সকালে নতুন দিনের প্রশ্ন।',
+                          style: TextStyle(
+                            fontSize: 16 * s,
+                            height: 1.45,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            shadows: floatShadow,
+                          ),
+                        ),
+                        const Spacer(),
+                        PillButton(
+                          label: _continueLabel(latest),
+                          fontSize: 21 * s,
+                          verticalPadding: 19 * s,
+                          onPressed: () => _openDay(context, latest),
+                        ),
+                        SizedBox(height: 18 * s),
+                        PillButton(
+                          label: 'সব দিন দেখো',
+                          fontSize: 20 * s,
+                          verticalPadding: 19 * s,
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (BuildContext context) =>
+                                    DaysScreen(
+                                  days: days,
+                                  progress: progress,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        SizedBox(height: 6 * s),
+                        _Slogan(scale: s),
+                      ],
                     ),
                   );
                 },
@@ -160,39 +157,41 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Slogan extends StatelessWidget {
-  const _Slogan();
+  const _Slogan({this.scale = 1});
+
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: <Widget>[
         Text(
           'প্রতিদিন অনুশীলন করো',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 21,
+            fontSize: 21 * scale,
             fontWeight: FontWeight.w800,
             color: ink,
             shadows: floatShadow,
           ),
         ),
-        SizedBox(height: 4),
+        SizedBox(height: 4 * scale),
         Text(
           'অল্প অল্প করে এগিয়ে যাও',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: 16 * scale,
             fontWeight: FontWeight.w700,
             color: Colors.white,
             shadows: floatShadow,
           ),
         ),
-        SizedBox(height: 4),
+        SizedBox(height: 4 * scale),
         Text(
           'সাফল্য আসবেই একদিন',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 13 * scale,
             fontWeight: FontWeight.w700,
             color: Color(0xFFFFE600),
             shadows: floatShadow,
@@ -204,7 +203,9 @@ class _Slogan extends StatelessWidget {
 }
 
 /// Every day ever published, newest first — one 3D pill per day.
-class DaysScreen extends StatelessWidget {
+/// No scrolling: days are paginated, six per page, with আগের/পরের
+/// page buttons so the screen always fits as days accumulate.
+class DaysScreen extends StatefulWidget {
   const DaysScreen({
     super.key,
     required this.days,
@@ -213,6 +214,14 @@ class DaysScreen extends StatelessWidget {
 
   final ValueNotifier<List<DayData>> days;
   final ProgressStore progress;
+
+  @override
+  State<DaysScreen> createState() => _DaysScreenState();
+}
+
+class _DaysScreenState extends State<DaysScreen> {
+  static const int _perPage = 6;
+  int _page = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -242,45 +251,117 @@ class DaysScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 24),
                 Expanded(
                   child: ValueListenableBuilder<List<DayData>>(
-                    valueListenable: days,
+                    valueListenable: widget.days,
                     builder: (BuildContext context, List<DayData> list, _) {
                       final List<DayData> reversed =
                           list.reversed.toList();
-                      return ListView.separated(
-                        itemCount: reversed.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 16),
-                        itemBuilder: (BuildContext context, int i) {
-                          final DayData day = reversed[i];
-                          final int? best = progress.best(day.day);
-                          final String label = 'দিন ${bn(day.day)} · '
-                              '${day.date} · '
-                              '${bn(day.questions.length)} প্রশ্ন'
-                              '${best == null ? '' : ' · সেরা ${bn(best)}'}';
-                          return PillButton(
-                            label: label,
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (BuildContext context) =>
-                                      QuizScreen(
-                                    day: day,
-                                    progress: progress,
+                      final int pages =
+                          (reversed.length + _perPage - 1) ~/ _perPage;
+                      final int page =
+                          _page.clamp(0, pages - 1).toInt();
+                      final List<DayData> slice = reversed
+                          .skip(page * _perPage)
+                          .take(_perPage)
+                          .toList();
+                      return Column(
+                        children: <Widget>[
+                          for (int i = 0; i < slice.length; i++) ...<Widget>[
+                            if (i > 0) const SizedBox(height: 14),
+                            PillButton(
+                              label: _label(slice[i]),
+                              fontSize: 19,
+                              verticalPadding: 15,
+                              onPressed: () => _open(slice[i]),
+                            ),
+                          ],
+                          const Spacer(),
+                          if (pages > 1)
+                            Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                _PageButton(
+                                  label: '← আগের',
+                                  enabled: page > 0,
+                                  onTap: () =>
+                                      setState(() => _page = page - 1),
+                                ),
+                                Text(
+                                  '${bn(page + 1)}/${bn(pages)}',
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    shadows: floatShadow,
                                   ),
                                 ),
-                              );
-                            },
-                          );
-                        },
+                                _PageButton(
+                                  label: 'পরের →',
+                                  enabled: page < pages - 1,
+                                  onTap: () =>
+                                      setState(() => _page = page + 1),
+                                ),
+                              ],
+                            ),
+                        ],
                       );
                     },
                   ),
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _label(DayData day) {
+    final int? best = widget.progress.best(day.day);
+    return 'দিন ${bn(day.day)} · ${day.date} · '
+        '${bn(day.questions.length)} প্রশ্ন'
+        '${best == null ? '' : ' · সেরা ${bn(best)}'}';
+  }
+
+  void _open(DayData day) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            QuizScreen(day: day, progress: widget.progress),
+      ),
+    );
+  }
+}
+
+class _PageButton extends StatelessWidget {
+  const _PageButton({
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
+            color: enabled
+                ? const Color(0xFFFFE600)
+                : Colors.white.withValues(alpha: 0.4),
+            shadows: floatShadow,
           ),
         ),
       ),

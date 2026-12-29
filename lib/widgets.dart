@@ -201,11 +201,13 @@ class PillButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.fontSize = 20,
+    this.verticalPadding = 19,
   });
 
   final String label;
   final VoidCallback onPressed;
   final double fontSize;
+  final double verticalPadding;
 
   @override
   State<PillButton> createState() => _PillButtonState();
@@ -227,7 +229,10 @@ class _PillButtonState extends State<PillButton> {
         duration: const Duration(milliseconds: 90),
         transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 19),
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: widget.verticalPadding,
+        ),
         decoration: _glossyDecoration(999),
         child: Text(
           widget.label,

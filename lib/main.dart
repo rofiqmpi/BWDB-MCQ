@@ -165,7 +165,7 @@ class _SplashScreenState extends State<SplashScreen>
           Image.asset('assets/splash.png', fit: BoxFit.cover),
           Positioned(
             left: 34,
-            bottom: 64,
+            bottom: 86,
             width: 280,
             child: AnimatedBuilder(
               animation: _load,

@@ -197,7 +197,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       _ModeSwitch(mode: _mode, onChanged: _setMode),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                   _Dots(
                     total: _order.length,
                     current: _pos,
@@ -206,7 +206,7 @@ class _QuizScreenState extends State<QuizScreen> {
                         .toList(),
                     onTap: (int i) => setState(() => _pos = i),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Row(
                     children: <Widget>[
                       Text(
@@ -265,66 +265,93 @@ class _QuizScreenState extends State<QuizScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          AnimatedSwitcher(
+                  const SizedBox(height: 8),
+                  // No scrolling: question and explanation shrink to
+                  // fit (FittedBox) so one screen always holds all.
+                  Flexible(
+                    flex: 3,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: MediaQuery.sizeOf(context).width - 44,
+                          child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 250),
                             child: Text(
                               q.text,
                               key: ValueKey<int>(_qi),
                               style: const TextStyle(
-                                fontSize: 27,
-                                height: 1.35,
+                                fontSize: 26,
+                                height: 1.3,
                                 fontWeight: FontWeight.w900,
                                 color: ink,
                                 shadows: floatShadow,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
-                          for (int i = 0; i < q.options.length; i++)
-                            _OptionRow(
-                              letter: _keys[i],
-                              letterColor: _keyColors[i],
-                              text: q.options[i],
-                              state: _optionState(i, chosen, revealed),
-                              onTap: () => _choose(i),
-                            ),
-                          if (revealed) ...<Widget>[
-                            const SizedBox(height: 16),
-                            Text(
-                              chosen == q.answer
-                                  ? '✓ ঠিক হয়েছে!'
-                                  : '✗ ভুল — সঠিক উত্তর '
-                                      '${_keys[q.answer]}',
-                              style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                                color: chosen == q.answer
-                                    ? const Color(0xFF0B6E2F)
-                                    : const Color(0xFFB00020),
-                                shadows: floatShadow,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              q.explanation,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                height: 1.45,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                                shadows: floatShadow,
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  for (int i = 0; i < q.options.length; i++)
+                    _OptionRow(
+                      letter: _keys[i],
+                      letterColor: _keyColors[i],
+                      text: q.options[i],
+                      state: _optionState(i, chosen, revealed),
+                      onTap: () => _choose(i),
+                    ),
+                  Flexible(
+                    flex: 2,
+                    child: revealed
+                        ? Align(
+                            alignment: Alignment.topLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topLeft,
+                              child: SizedBox(
+                                width:
+                                    MediaQuery.sizeOf(context).width - 44,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      chosen == q.answer
+                                          ? '✓ ঠিক হয়েছে!'
+                                          : '✗ ভুল — সঠিক উত্তর '
+                                              '${_keys[q.answer]}',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        color: chosen == q.answer
+                                            ? const Color(0xFF0B6E2F)
+                                            : const Color(0xFFB00020),
+                                        shadows: floatShadow,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      q.explanation,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        height: 1.4,
+                                        fontWeight: FontWeight.w600,
+                                        color: ink,
+                                        shadows: floatShadow,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -405,7 +432,7 @@ class _OptionRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
         decoration: BoxDecoration(
           color: wash,
           border: Border(
@@ -430,7 +457,7 @@ class _OptionRow extends StatelessWidget {
               child: Text(
                 text,
                 style: TextStyle(
-                  fontSize: 19,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: textColor,
                   shadows: floatShadow,
