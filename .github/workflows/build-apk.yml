@@ -29,15 +29,26 @@ jobs:
       # without overwriting the committed source, manifest or icons.
       - name: Generate missing platform files
         run: |
-          flutter create --platforms=android,web --org com.rofiqmpi --project-name bwdb_mcq .
-          rm -rf android/app/src/main/kotlin/com/rofiqmpi/bwdb_mcq android/app/src/main/res/drawable-v21
+          flutter create --platforms=android,web --org com.bwdb --project-name bwdb_mcq .
+          rm -rf android/app/src/main/kotlin/com/bwdb/mcq android/app/src/main/res/drawable-v21
           git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/res android/app/build.gradle.kts android/build.gradle.kts android/settings.gradle.kts android/gradle.properties lib test pubspec.yaml analysis_options.yaml 2>/dev/null || true
 
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
+      - name: Decode permanent keystore
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/bwdb-mcq.jks"
+
       - name: Build release APK (arm64)
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_BASE64 != '' && format('{0}/bwdb-mcq.jks', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: flutter build apk --release --target-platform android-arm64
 
       - name: Rename APK
