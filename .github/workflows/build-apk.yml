@@ -66,7 +66,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: flutter build apk --release --target-platform android-arm64
+        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }}
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk bwdb-mcq.apk
@@ -85,7 +85,7 @@ jobs:
 
       # Same Flutter code also builds the website.
       - name: Build website (Flutter web)
-        run: flutter build web --release --base-href /BWDB-MCQ/
+        run: flutter build web --release --base-href /BWDB-MCQ/ --dart-define=BUILD_NUMBER=${{ github.run_number }}
 
       - name: Publish website to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
