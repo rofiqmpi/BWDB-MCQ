@@ -169,8 +169,11 @@ class _Slogan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
         Text(
           'প্রতিদিন অনুশীলন করো',
           textAlign: TextAlign.center,
@@ -203,7 +206,8 @@ class _Slogan extends StatelessWidget {
             shadows: floatShadow,
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 }
