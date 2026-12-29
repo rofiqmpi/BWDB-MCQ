@@ -182,9 +182,14 @@ class _LessonScreenState extends State<LessonScreen> {
             right: 0,
             child: DecoratedBox(
               decoration: BoxDecoration(
+                // Same colours/direction as the top slice of the
+                // scrolling background, so the header blends in
+                // invisibly instead of showing a different colour.
                 gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                   colors: <Color>[
-                    for (final Color c in rainbow)
+                    for (final Color c in rainbow.sublist(0, 4))
                       Color.lerp(c, Colors.white, 0.30)!,
                   ],
                 ),
