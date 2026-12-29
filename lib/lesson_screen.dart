@@ -83,7 +83,13 @@ class LessonScreen extends StatelessWidget {
               constraints: BoxConstraints(minHeight: screenH),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: gradientFor(bgForSubject(q.subject)),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[
+                      for (int i = 0; i < 6; i++) ...rainbow,
+                    ],
+                  ),
                 ),
                 child: Stack(
                   children: <Widget>[
