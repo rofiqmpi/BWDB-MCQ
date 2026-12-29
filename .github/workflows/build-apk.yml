@@ -28,7 +28,7 @@ jobs:
       # without overwriting the committed source, manifest or icons.
       - name: Generate missing platform files
         run: |
-          flutter create --platforms=android --org com.rofiqmpi --project-name bwdb_mcq .
+          flutter create --platforms=android,web --org com.rofiqmpi --project-name bwdb_mcq .
           rm -rf android/app/src/main/kotlin/com/rofiqmpi/bwdb_mcq android/app/src/main/res/drawable-v21
           git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/res android/app/build.gradle.kts android/build.gradle.kts android/settings.gradle.kts android/gradle.properties lib test pubspec.yaml analysis_options.yaml 2>/dev/null || true
 
@@ -53,3 +53,13 @@ jobs:
           tag_name: v1.0.0
           name: BWDB MCQ v1.0.0
           files: bwdb-mcq.apk
+
+      # Same Flutter code also builds the website.
+      - name: Build website (Flutter web)
+        run: flutter build web --release --base-href /bwdb-mcq-app/
+
+      - name: Publish website to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
