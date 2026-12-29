@@ -360,6 +360,11 @@ class _RingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = Colors.white.withValues(alpha: 0.45);
     canvas.drawCircle(center, radius, track);
+    // Pale fill colour inside the ring.
+    final Paint fill = Paint()
+      ..style = PaintingStyle.fill
+      ..color = Colors.white.withValues(alpha: 0.35);
+    canvas.drawCircle(center, radius - 9, fill);
     if (ratio <= 0) return;
     final Paint shadow = Paint()
       ..style = PaintingStyle.stroke
@@ -376,7 +381,10 @@ class _RingPainter extends CustomPainter {
       ..shader = SweepGradient(
         startAngle: -math.pi / 2,
         endAngle: math.pi * 1.5,
-        colors: rainbow,
+        colors: <Color>[
+          for (final Color c in rainbow)
+            Color.lerp(c, Colors.white, 0.45)!,
+        ],
         transform: const GradientRotation(-math.pi / 2),
       ).createShader(rect);
     canvas.drawArc(
