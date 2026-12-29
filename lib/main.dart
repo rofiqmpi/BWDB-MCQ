@@ -134,11 +134,101 @@ class _SplashScreenState extends State<SplashScreen>
       body: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          Image.asset('assets/splash.png', fit: BoxFit.cover),
+          // Splash built from widgets (not a stretched image), so it
+          // sits correctly on every screen size.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  Color(0xFFFF6B57),
+                  Color(0xFFFF9500),
+                  Color(0xFFFFCC00),
+                  Color(0xFF34C759),
+                  Color(0xFF00C7BE),
+                  Color(0xFF007AFF),
+                  Color(0xFFAF52DE),
+                ],
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: ColoredBox(color: Color(0x4DFFFFFF)),
+          ),
+          Positioned(
+            top: -40,
+            right: -30,
+            child: IgnorePointer(
+              child: Transform.rotate(
+                angle: -0.18,
+                child: Text(
+                  '?',
+                  style: TextStyle(
+                    fontSize: 430,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             left: 34,
-            bottom: 86,
-            width: 280,
+            right: 34,
+            bottom: 150,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 118,
+                  height: 118,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: Colors.white, width: 4),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/logo.png'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'BWDB',
+                  style: TextStyle(
+                    fontSize: 54,
+                    height: 1.05,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF1E1B4B),
+                  ),
+                ),
+                const Text(
+                  'MCQ',
+                  style: TextStyle(
+                    fontSize: 54,
+                    height: 1.05,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'অফিস সহায়ক পরীক্ষা',
+                  style: TextStyle(
+                    fontFamily: 'SolaimanLipi',
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 34,
+            right: 34,
+            bottom: 64,
             child: AnimatedBuilder(
               animation: _load,
               builder: (BuildContext context, Widget? child) {
@@ -150,7 +240,7 @@ class _SplashScreenState extends State<SplashScreen>
                     clipBehavior: Clip.none,
                     children: <Widget>[
                       Positioned(
-                        left: 280 * p,
+                        left: (MediaQuery.sizeOf(context).width - 68) * p,
                         bottom: 24,
                         child: FractionalTranslation(
                           translation: const Offset(-0.5, 0),
