@@ -83,6 +83,11 @@ jobs:
           name: BWDB MCQ v1.0.0
           files: bwdb-mcq.apk
 
+      - name: Write version.json for in-app update check
+        run: |
+          mkdir -p web
+          printf '{"build": %s}' "${{ github.run_number }}" > web/version.json
+
       # Same Flutter code also builds the website.
       - name: Build website (Flutter web)
         run: flutter build web --release --base-href /BWDB-MCQ/ --dart-define=BUILD_NUMBER=${{ github.run_number }}
