@@ -374,10 +374,9 @@ class _RingPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
     canvas.drawArc(rect.shift(const Offset(0, 5)), -math.pi / 2,
         math.pi * 2 * ratio, false, shadow);
-    final Paint ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 17
-      ..strokeCap = StrokeCap.round
+    // Pie-chart style fill wedge (as before).
+    final Paint pie = Paint()
+      ..style = PaintingStyle.fill
       ..shader = SweepGradient(
         startAngle: -math.pi / 2,
         endAngle: math.pi * 1.5,
@@ -388,7 +387,13 @@ class _RingPainter extends CustomPainter {
         transform: const GradientRotation(-math.pi / 2),
       ).createShader(rect);
     canvas.drawArc(
-        rect, -math.pi / 2, math.pi * 2 * ratio, false, ring);
+        rect, -math.pi / 2, math.pi * 2 * ratio, true, pie);
+    final Paint ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.85);
+    canvas.drawCircle(center, radius, ring);
   }
 
   @override
