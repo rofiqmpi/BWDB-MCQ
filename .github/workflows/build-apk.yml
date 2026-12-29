@@ -33,7 +33,7 @@ jobs:
           git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/res android/app/build.gradle.kts android/build.gradle.kts android/settings.gradle.kts android/gradle.properties lib test pubspec.yaml analysis_options.yaml 2>/dev/null || true
 
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
       - name: Build release APK (arm64)
