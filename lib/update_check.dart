@@ -40,6 +40,24 @@ class _UpdateNoticeState extends State<UpdateNotice> {
   }
 
   Future<void> _check() async {
+    // Primary: version.json on GitHub Pages (no API rate limit).
+    try {
+      final http.Response v = await http
+          .get(Uri.parse(
+              'https://rofiqmpi.github.io/BWDB-MCQ/version.json'
+              '?t=${DateTime.now().millisecondsSinceEpoch}'))
+          .timeout(const Duration(seconds: 8));
+      if (v.statusCode == 200) {
+        final Map<String, dynamic> j =
+            jsonDecode(v.body) as Map<String, dynamic>;
+        final int build = (j['build'] as num?)?.toInt() ?? 0;
+        if (build > kBuildNumber && mounted) {
+          setState(() => _url = _apkUrl);
+          return;
+        }
+        if (build > 0) return;
+      }
+    } catch (_) {}
     try {
       final http.Response r = await http
           .get(Uri.parse(_runsUrl))
