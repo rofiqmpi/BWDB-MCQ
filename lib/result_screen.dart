@@ -572,43 +572,6 @@ class _RingPainter extends CustomPainter {
       oldDelegate.ratio != ratio;
 }
 
-class _SubjectCell extends StatelessWidget {
-  const _SubjectCell(this.entry, this.scale);
-
-  final MapEntry<String, List<int>> entry;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            entry.key,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 16 * scale,
-              fontWeight: FontWeight.w900,
-              color: ink,
-              shadows: floatShadow,
-            ),
-          ),
-        ),
-        Text(
-          '${bn(entry.value[0])}/${bn(entry.value[1])}',
-          style: TextStyle(
-            fontSize: 16 * scale,
-            fontWeight: FontWeight.w900,
-            color: ink,
-            shadows: floatShadow,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Wrong answers one at a time — ভুল ১/৪ pager, no scrolling.
 class WrongReviewScreen extends StatefulWidget {
   const WrongReviewScreen({
