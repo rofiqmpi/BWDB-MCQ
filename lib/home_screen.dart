@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'data_service.dart';
+import 'day_screen.dart';
 import 'models.dart';
-import 'quiz_screen.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) =>
-            QuizScreen(day: day, progress: progress),
+            DayHubScreen(day: day, progress: progress),
       ),
     );
   }
@@ -95,7 +95,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 34 * s),
                         Text(
-                          'প্রতিদিন ২০টা\nপ্রশ্ন। ব্যস।',
+                          'প্রতিদিন ১০০টা\nপ্রশ্ন। ব্যস।',
                           style: TextStyle(
                             fontSize: 44 * s,
                             height: 1.15,
@@ -330,7 +330,7 @@ class _DaysScreenState extends State<DaysScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) =>
-            QuizScreen(day: day, progress: widget.progress),
+            DayHubScreen(day: day, progress: widget.progress),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data_service.dart';
+import 'lesson_screen.dart';
 import 'models.dart';
 import 'result_screen.dart';
 import 'widgets.dart';
@@ -16,6 +17,7 @@ class QuizScreen extends StatefulWidget {
     required this.day,
     required this.progress,
     this.onlyIndices,
+    this.initialMode = QuizMode.practice,
   });
 
   final DayData day;
@@ -23,6 +25,9 @@ class QuizScreen extends StatefulWidget {
 
   /// When set (retry-wrong), only these question indices are shown.
   final List<int>? onlyIndices;
+
+  /// Day hub step 2 starts practice, step 3 starts exam directly.
+  final QuizMode initialMode;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -43,6 +48,8 @@ class _QuizScreenState extends State<QuizScreen> {
   QuizMode _mode = QuizMode.practice;
   int _pos = 0;
   int _elapsed = 0;
+  int _remaining = 0;
+  bool _submitted = false;
   Timer? _timer;
   Timer? _autoAdvance;
 
@@ -62,6 +69,11 @@ class _QuizScreenState extends State<QuizScreen> {
         _answers.remove(i);
       }
     }
+    _mode = widget.initialMode;
+    if (_mode == QuizMode.exam) {
+      _remaining = _examSeconds;
+      _startExamTimer();
+    }
   }
 
   @override
@@ -71,21 +83,43 @@ class _QuizScreenState extends State<QuizScreen> {
     super.dispose();
   }
 
+  /// Exam: 45 seconds per question (20 questions = 15 minutes),
+  /// counting down; auto-submits when it reaches zero.
+  int get _examSeconds => _order.length * 45;
+
   void _setMode(QuizMode mode) {
-    setState(() => _mode = mode);
     _timer?.cancel();
+    _autoAdvance?.cancel();
+    setState(() {
+      _mode = mode;
+      _elapsed = 0;
+      _remaining = _examSeconds;
+    });
     if (mode == QuizMode.exam) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) {
-          setState(() => _elapsed++);
-        }
-      });
+      _startExamTimer();
     }
   }
 
+  void _startExamTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _submitted) {
+        return;
+      }
+      setState(() {
+        _elapsed++;
+        _remaining--;
+      });
+      if (_remaining <= 0) {
+        _submit();
+      }
+    });
+  }
+
   String get _timeText {
-    final String m = (_elapsed ~/ 60).toString().padLeft(2, '0');
-    final String s = (_elapsed % 60).toString().padLeft(2, '0');
+    final int left = _remaining < 0 ? 0 : _remaining;
+    final String m = (left ~/ 60).toString().padLeft(2, '0');
+    final String s = (left % 60).toString().padLeft(2, '0');
     return bn('$m:$s');
   }
 
@@ -110,6 +144,11 @@ class _QuizScreenState extends State<QuizScreen> {
       if (option == _question.answer) {
         HapticFeedback.lightImpact();
         _autoAdvance?.cancel();
+        // With a topic lesson to read, stay on this question so the
+        // "টপিকটা শিখো" button can be tapped; user presses পরের.
+        if (_question.lesson != null) {
+          return;
+        }
         _autoAdvance = Timer(const Duration(milliseconds: 1400), () {
           if (mounted && _pos < _order.length - 1) {
             setState(() => _pos++);
@@ -134,7 +173,12 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   void _submit() {
+    if (_submitted) {
+      return;
+    }
+    _submitted = true;
     _timer?.cancel();
+    _autoAdvance?.cancel();
     final int score = _order
         .where((int i) => _answers[i] == _questions[i].answer)
         .length;
@@ -149,6 +193,7 @@ class _QuizScreenState extends State<QuizScreen> {
           answers: Map<int, int>.of(_answers),
           indices: List<int>.of(_order),
           elapsedSeconds: _mode == QuizMode.exam ? _elapsed : null,
+          examMode: _mode == QuizMode.exam,
         ),
       ),
     );
@@ -241,11 +286,13 @@ class _QuizScreenState extends State<QuizScreen> {
                         ),
                       if (_mode == QuizMode.exam)
                         Text(
-                          _timeText,
-                          style: const TextStyle(
+                          '⏱ $_timeText',
+                          style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: _remaining < 60
+                                ? const Color(0xFFFF3B30)
+                                : Colors.white,
                             shadows: floatShadow,
                           ),
                         ),
@@ -346,12 +393,52 @@ class _QuizScreenState extends State<QuizScreen> {
                                         shadows: floatShadow,
                                       ),
                                     ),
+                                    if (q.lesson != null) ...<Widget>[
+                                      const SizedBox(height: 10),
+                                      SizedBox(
+                                        width: 210,
+                                        child: PillButton(
+                                          label: 'টপিকটা শিখো 📖',
+                                          fontSize: 16,
+                                          verticalPadding: 10,
+                                          onPressed: () {
+                                            _autoAdvance?.cancel();
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder: (BuildContext
+                                                        context) =>
+                                                    LessonScreen(
+                                                  question: q,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
                             ),
                           )
-                        : const SizedBox.shrink(),
+                        : _mode == QuizMode.exam
+                            ? Align(
+                                alignment: Alignment.topLeft,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    'পরীক্ষা চলছে — উত্তর শেষে ফলাফল, '
+                                    'ভুল উত্তরে -${bn('0.25')}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      shadows: floatShadow,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 12),
                   Row(

@@ -15,6 +15,7 @@ class ResultScreen extends StatelessWidget {
     required this.answers,
     required this.indices,
     this.elapsedSeconds,
+    this.examMode = false,
   });
 
   final DayData day;
@@ -23,9 +24,33 @@ class ResultScreen extends StatelessWidget {
   final List<int> indices;
   final int? elapsedSeconds;
 
+  /// Exam results apply negative marking (-0.25 per wrong answer);
+  /// practice results do not.
+  final bool examMode;
+
   int get _score => indices
       .where((int i) => answers[i] == day.questions[i].answer)
       .length;
+
+  int get _wrongAnswered => indices
+      .where((int i) =>
+          answers.containsKey(i) && answers[i] != day.questions[i].answer)
+      .length;
+
+  int get _unanswered =>
+      indices.where((int i) => !answers.containsKey(i)).length;
+
+  /// Net score: exam deducts 0.25 per wrong answer (unanswered = 0).
+  double get _netScore =>
+      examMode ? _score - 0.25 * _wrongAnswered : _score.toDouble();
+
+  String get _scoreText {
+    final double v = _netScore;
+    final String raw = v == v.roundToDouble()
+        ? v.toInt().toString()
+        : v.toStringAsFixed(2).replaceAll(RegExp(r'0$'), '');
+    return bn(raw);
+  }
 
   List<int> get _wrong => indices
       .where((int i) => answers[i] != day.questions[i].answer)
@@ -45,7 +70,8 @@ class ResultScreen extends StatelessWidget {
   }
 
   String get _message {
-    final double ratio = indices.isEmpty ? 0 : _score / indices.length;
+    final double ratio =
+        indices.isEmpty ? 0 : _netScore / indices.length;
     if (ratio >= 0.9) {
       return 'অসাধারণ! প্রায় সব ঠিক।';
     }
@@ -60,7 +86,9 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double ratio = indices.isEmpty ? 0 : _score / indices.length;
+    final double ratio = indices.isEmpty
+        ? 0
+        : (_netScore / indices.length).clamp(0.0, 1.0).toDouble();
     final List<MapEntry<String, List<int>>> subjects =
         _bySubject.entries.toList();
     return Scaffold(
@@ -98,7 +126,7 @@ class ResultScreen extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 14 * s),
-                    Center(child: _ScoreRing(ratio: ratio, score: _score,
+                    Center(child: _ScoreRing(ratio: ratio, scoreText: _scoreText,
                         total: indices.length, size: 140 * s)),
                     SizedBox(height: 10 * s),
                     Center(
@@ -109,6 +137,24 @@ class ResultScreen extends StatelessWidget {
                           fontSize: 18 * s,
                           fontWeight: FontWeight.w900,
                           color: ink,
+                          shadows: floatShadow,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 4 * s),
+                    Center(
+                      child: Text(
+                        examMode
+                            ? 'ঠিক ${bn(_score)} · ভুল ${bn(_wrongAnswered)} '
+                                '· উত্তর দাওনি ${bn(_unanswered)} · '
+                                'ভুলে -${bn('0.25')} করে কাটা'
+                            : 'ঠিক ${bn(_score)} · ভুল ${bn(_wrongAnswered)} '
+                                '· উত্তর দাওনি ${bn(_unanswered)}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14 * s,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
                           shadows: floatShadow,
                         ),
                       ),
@@ -237,13 +283,13 @@ class ResultScreen extends StatelessWidget {
 class _ScoreRing extends StatelessWidget {
   const _ScoreRing({
     required this.ratio,
-    required this.score,
+    required this.scoreText,
     required this.total,
     required this.size,
   });
 
   final double ratio;
-  final int score;
+  final String scoreText;
   final int total;
   final double size;
 
@@ -269,9 +315,9 @@ class _ScoreRing extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                '${bn(score)}/${bn(total)}',
+                '$scoreText/${bn(total)}',
                 style: TextStyle(
-                  fontSize: size * 0.24,
+                  fontSize: size * (scoreText.length > 2 ? 0.19 : 0.24),
                   fontWeight: FontWeight.w900,
                   color: ink,
                 ),

@@ -12,6 +12,8 @@ class Question {
     required this.options,
     required this.answer,
     required this.explanation,
+    this.topic,
+    this.lesson,
   });
 
   factory Question.fromJson(Map<String, dynamic> json) {
@@ -21,6 +23,9 @@ class Question {
       options: (json['o'] as List<dynamic>).cast<String>(),
       answer: json['a'] as int,
       explanation: json['e'] as String,
+      // Optional: older days without topic/lesson still load.
+      topic: json['t'] as String?,
+      lesson: json['l'] as String?,
     );
   }
 
@@ -32,12 +37,20 @@ class Question {
   final int answer;
   final String explanation;
 
+  /// Topic name (Bengali), e.g. সন্ধি. Null on older days.
+  final String? topic;
+
+  /// Detailed easy lesson for the topic, shown in Practice mode only.
+  final String? lesson;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         's': subject,
         'q': text,
         'o': options,
         'a': answer,
         'e': explanation,
+        if (topic != null) 't': topic,
+        if (lesson != null) 'l': lesson,
       };
 }
 

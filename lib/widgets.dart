@@ -33,6 +33,49 @@ BgKind bgForSubject(String subject) {
   }
 }
 
+/// The gradient for each screen kind. Exposed so the lesson screen can put
+/// the gradient INSIDE its scrollable content (background scrolls together
+/// with the text, per user direction 2026-12-29).
+Gradient gradientFor(BgKind kind) {
+  switch (kind) {
+    case BgKind.home:
+      return const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: rainbow,
+      );
+    case BgKind.bangla:
+      return const RadialGradient(
+        center: Alignment(-0.4, -0.5),
+        radius: 1.4,
+        colors: rainbow,
+      );
+    case BgKind.english:
+      return const LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: rainbow,
+      );
+    case BgKind.maths:
+      return const SweepGradient(
+        center: Alignment(0.2, -0.2),
+        colors: <Color>[...rainbow, Color(0xFFFF3B30)],
+      );
+    case BgKind.general:
+      return const LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: rainbow,
+      );
+    case BgKind.result:
+      return const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: rainbow,
+      );
+  }
+}
+
 /// Full-screen rainbow background with the medium-light white veil (~30%),
 /// a big translucent texture character, and no card boxes anywhere —
 /// content floats directly on the gradient.
@@ -50,45 +93,7 @@ class RainbowBackground extends StatelessWidget {
   final String texture;
   final Alignment textureAlignment;
 
-  Gradient _gradient() {
-    switch (kind) {
-      case BgKind.home:
-        return const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: rainbow,
-        );
-      case BgKind.bangla:
-        return const RadialGradient(
-          center: Alignment(-0.4, -0.5),
-          radius: 1.4,
-          colors: rainbow,
-        );
-      case BgKind.english:
-        return const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: rainbow,
-        );
-      case BgKind.maths:
-        return const SweepGradient(
-          center: Alignment(0.2, -0.2),
-          colors: <Color>[...rainbow, Color(0xFFFF3B30)],
-        );
-      case BgKind.general:
-        return const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: rainbow,
-        );
-      case BgKind.result:
-        return const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: rainbow,
-        );
-    }
-  }
+  Gradient _gradient() => gradientFor(kind);
 
   @override
   Widget build(BuildContext context) {
