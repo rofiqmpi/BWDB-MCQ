@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'data_service.dart';
@@ -127,7 +128,7 @@ class ResultScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 14 * s),
                     Center(child: _ScoreRing(ratio: ratio, scoreText: _scoreText,
-                        total: indices.length, size: 140 * s)),
+                        total: indices.length, size: 195 * s)),
                     SizedBox(height: 10 * s),
                     Center(
                       child: Text(
@@ -295,47 +296,96 @@ class _ScoreRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          SizedBox(
-            width: size,
-            height: size,
-            child: CircularProgressIndicator(
-              value: ratio,
-              strokeWidth: 12,
-              backgroundColor: Colors.white.withValues(alpha: 0.45),
-              valueColor: const AlwaysStoppedAnimation<Color>(ink),
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: ratio),
+      duration: const Duration(milliseconds: 1200),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, double value, Widget? child) {
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            alignment: Alignment.center,
             children: <Widget>[
-              Text(
-                '$scoreText/${bn(total)}',
-                style: TextStyle(
-                  fontSize: size * (scoreText.length > 2 ? 0.19 : 0.24),
-                  fontWeight: FontWeight.w900,
-                  color: ink,
-                ),
+              CustomPaint(
+                size: Size(size, size),
+                painter: _RingPainter(value),
               ),
-              Text(
-                '${bn((ratio * 100).round())}%',
-                style: TextStyle(
-                  fontSize: size * 0.13,
-                  fontWeight: FontWeight.w800,
-                  color: ink,
-                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    '$scoreText/${bn(total)}',
+                    style: TextStyle(
+                      fontSize: size * (scoreText.length > 2 ? 0.20 : 0.25),
+                      fontWeight: FontWeight.w900,
+                      color: ink,
+                      shadows: floatShadow,
+                    ),
+                  ),
+                  Text(
+                    '${bn((value * 100).round())}%',
+                    style: TextStyle(
+                      fontSize: size * 0.14,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                      shadows: floatShadow,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
+}
+
+/// Beautiful gradient score ring: rainbow sweep, rounded caps,
+/// soft 3D shadow, translucent track, transparent centre.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.ratio);
+
+  final double ratio;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double radius = size.width / 2 - 14;
+    final Rect rect = Rect.fromCircle(center: center, radius: radius);
+    final Paint track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 17
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.45);
+    canvas.drawCircle(center, radius, track);
+    if (ratio <= 0) return;
+    final Paint shadow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 17
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.black.withValues(alpha: 0.18)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    canvas.drawArc(rect.shift(const Offset(0, 5)), -math.pi / 2,
+        math.pi * 2 * ratio, false, shadow);
+    final Paint ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 17
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: math.pi * 1.5,
+        colors: rainbow,
+        transform: const GradientRotation(-math.pi / 2),
+      ).createShader(rect);
+    canvas.drawArc(
+        rect, -math.pi / 2, math.pi * 2 * ratio, false, ring);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) =>
+      oldDelegate.ratio != ratio;
 }
 
 class _SubjectCell extends StatelessWidget {
