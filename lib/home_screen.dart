@@ -98,7 +98,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 34 * s),
                         Text(
-                          'প্রতিদিন ১০০টা\nপ্রশ্ন। ব্যস।',
+                          'প্রতিদিন ১০০টা\nপ্রশ্ন, ব্যস!',
                           style: TextStyle(
                             fontSize: 44 * s,
                             height: 1.15,
