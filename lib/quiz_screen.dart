@@ -424,29 +424,19 @@ class _QuizScreenState extends State<QuizScreen> {
                   const SizedBox(height: 8),
                   // No scrolling: question and explanation shrink to
                   // fit (FittedBox) so one screen always holds all.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 170),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
                     child: Align(
                       alignment: Alignment.topLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.topLeft,
-                        child: SizedBox(
-                          width: MediaQuery.sizeOf(context).width - 44,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 250),
-                            child: Text(
-                              q.text,
-                              key: ValueKey<int>(_qi),
-                              style: const TextStyle(
-                                fontSize: 26,
-                                height: 1.3,
-                                fontWeight: FontWeight.w900,
-                                color: ink,
-                                shadows: floatShadow,
-                              ),
-                            ),
-                          ),
+                      child: Text(
+                        q.text,
+                        key: ValueKey<int>(_qi),
+                        style: const TextStyle(
+                          fontSize: 26,
+                          height: 1.3,
+                          fontWeight: FontWeight.w900,
+                          color: ink,
+                          shadows: floatShadow,
                         ),
                       ),
                     ),
