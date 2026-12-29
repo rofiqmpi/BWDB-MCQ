@@ -42,8 +42,11 @@ class _QuizScreenState extends State<QuizScreen> {
     Color(0xFFAF52DE),
   ];
 
-  late final List<int> _order;
-  late Map<int, int> _answers;
+  late List<int> _order;
+  late Map<int, int> _practiceAnswers;
+  final Map<int, int> _examAnswers = <int, int>{};
+  Map<int, int> get _answers =>
+      _mode == QuizMode.exam ? _examAnswers : _practiceAnswers;
   late Set<int> _flags;
   QuizMode _mode = QuizMode.practice;
   int _pos = 0;
@@ -62,15 +65,16 @@ class _QuizScreenState extends State<QuizScreen> {
     super.initState();
     _order = widget.onlyIndices ??
         List<int>.generate(_questions.length, (int i) => i);
-    _answers = widget.progress.answers(widget.day.day);
+    _practiceAnswers = widget.progress.answers(widget.day.day);
     _flags = widget.progress.flags(widget.day.day);
     if (widget.onlyIndices != null) {
       for (final int i in _order) {
-        _answers.remove(i);
+        _practiceAnswers.remove(i);
       }
     }
     _mode = widget.initialMode;
     if (_mode == QuizMode.exam) {
+      _order.shuffle();
       _remaining = _examSeconds;
       _startExamTimer();
     }
@@ -94,6 +98,13 @@ class _QuizScreenState extends State<QuizScreen> {
       _mode = mode;
       _elapsed = 0;
       _remaining = _examSeconds;
+      _pos = 0;
+      if (mode == QuizMode.exam) {
+        _order = List<int>.of(_order)..shuffle();
+        _examAnswers.clear();
+      } else {
+        _order.sort();
+      }
     });
     if (mode == QuizMode.exam) {
       _startExamTimer();
@@ -138,8 +149,10 @@ class _QuizScreenState extends State<QuizScreen> {
   Future<void> _choose(int option) async {
     final bool already = _answers.containsKey(_qi);
     setState(() => _answers[_qi] = option);
-    await widget.progress
-        .saveAnswers(widget.day.day, _answers, _flags);
+    if (_mode == QuizMode.practice) {
+      await widget.progress
+          .saveAnswers(widget.day.day, _practiceAnswers, _flags);
+    }
     if (_mode == QuizMode.practice && !already) {
       if (option == _question.answer) {
         HapticFeedback.lightImpact();
@@ -168,8 +181,10 @@ class _QuizScreenState extends State<QuizScreen> {
         _flags.add(_qi);
       }
     });
-    await widget.progress
-        .saveAnswers(widget.day.day, _answers, _flags);
+    if (_mode == QuizMode.practice) {
+      await widget.progress
+          .saveAnswers(widget.day.day, _practiceAnswers, _flags);
+    }
   }
 
   void _submit() {
