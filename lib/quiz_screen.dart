@@ -424,8 +424,8 @@ class _QuizScreenState extends State<QuizScreen> {
                   const SizedBox(height: 8),
                   // No scrolling: question and explanation shrink to
                   // fit (FittedBox) so one screen always holds all.
-                  Flexible(
-                    flex: 2,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 170),
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: FittedBox(
@@ -451,11 +451,9 @@ class _QuizScreenState extends State<QuizScreen> {
                       ),
                     ),
                   ),
-                  // Options sit in the centre of the display, big.
-                  Expanded(
-                    flex: 4,
-                    child: Center(
-                      child: Column(
+                  const SizedBox(height: 18),
+                  // Options start right below the question.
+                  Column(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           for (int i = 0; i < q.options.length; i++) ...<Widget>[
@@ -469,9 +467,8 @@ class _QuizScreenState extends State<QuizScreen> {
                             ),
                           ],
                         ],
-                      ),
-                    ),
                   ),
+                  const Spacer(),
                   SizedBox(
                     height: 44,
                     child: _mode == QuizMode.exam
