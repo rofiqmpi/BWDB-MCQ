@@ -157,6 +157,7 @@ class DayHubScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const Spacer(),
                   ],
                 ),
               );
