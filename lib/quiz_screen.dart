@@ -75,16 +75,102 @@ class _QuizScreenState extends State<QuizScreen> {
     }
     _mode = widget.initialMode;
     if (_mode == QuizMode.exam) {
-      _order.shuffle();
-      _remaining = _examSeconds;
+      if (!_restoreExam()) {
+        _order.shuffle();
+        _remaining = _examSeconds;
+      }
       _startExamTimer();
+    } else if (widget.onlyIndices == null) {
+      // Resume where they left off (user direction 2026-12-30):
+      // 70 solved, reopen, continue at 71 — never from the start.
+      _pos = _resumePos();
     }
+    _rememberActivity();
+  }
+
+  /// Practice resume position: the saved position if there is one,
+  /// else the first unanswered question, else the start.
+  int _resumePos() {
+    final int? saved = widget.progress.practicePos(widget.day.day);
+    if (saved != null && saved >= 0 && saved < _order.length) {
+      return saved;
+    }
+    for (int i = 0; i < _order.length; i++) {
+      if (!_practiceAnswers.containsKey(_order[i])) return i;
+    }
+    return 0;
+  }
+
+  /// Restore an interrupted exam (order, position, answers, time
+  /// left). Returns false when there is nothing valid to restore.
+  bool _restoreExam() {
+    if (widget.onlyIndices != null) return false;
+    final Map<String, dynamic>? state =
+        widget.progress.examState(widget.day.day);
+    if (state == null) return false;
+    final List<int> order =
+        ((state['order'] as List<dynamic>?) ?? <dynamic>[]).cast<int>();
+    if (order.length != _questions.length) return false;
+    _order = order;
+    _pos = ((state['pos'] as int?) ?? 0).clamp(0, order.length - 1).toInt();
+    _examAnswers
+      ..clear()
+      ..addAll(((state['ans'] as Map<String, dynamic>?) ??
+              <String, dynamic>{})
+          .map((String k, dynamic v) =>
+              MapEntry<int, int>(int.parse(k), v as int)));
+    _remaining = (state['left'] as int?) ?? _examSeconds;
+    if (_remaining <= 0) _remaining = _examSeconds;
+    _submitted = false;
+    return true;
+  }
+
+  void _rememberActivity() {
+    if (widget.onlyIndices != null) return;
+    widget.progress.saveLastActivity(
+      widget.day.day,
+      _mode == QuizMode.exam ? 'exam' : 'practice',
+      _pos,
+    );
+  }
+
+  /// Move to a position and persist it, so leaving and reopening
+  /// lands exactly here.
+  void _setPos(int pos) {
+    setState(() => _pos = pos.clamp(0, _order.length - 1).toInt());
+    if (widget.onlyIndices != null) return;
+    if (_mode == QuizMode.practice) {
+      widget.progress.savePracticePos(widget.day.day, _qi);
+    } else {
+      _saveExam();
+    }
+    _rememberActivity();
+  }
+
+  void _saveExam() {
+    if (widget.onlyIndices != null || _submitted) return;
+    widget.progress.saveExamState(
+      widget.day.day,
+      order: List<int>.of(_order),
+      pos: _pos,
+      answers: Map<int, int>.of(_examAnswers),
+      remaining: _remaining,
+    );
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _autoAdvance?.cancel();
+    // Persist the exact leaving point for resume.
+    if (widget.onlyIndices == null && !_submitted) {
+      if (_mode == QuizMode.practice) {
+        widget.progress.savePracticePos(widget.day.day, _qi);
+      } else {
+        _saveExam();
+      }
+      _rememberActivity();
+    }
     super.dispose();
   }
 
@@ -95,21 +181,30 @@ class _QuizScreenState extends State<QuizScreen> {
   void _setMode(QuizMode mode) {
     _timer?.cancel();
     _autoAdvance?.cancel();
-    setState(() {
-      _mode = mode;
-      _elapsed = 0;
-      _remaining = _examSeconds;
-      _pos = 0;
-      if (mode == QuizMode.exam) {
-        _order = List<int>.of(_order)..shuffle();
-        _examAnswers.clear();
-      } else {
-        _order.sort();
-      }
-    });
     if (mode == QuizMode.exam) {
+      // An interrupted exam resumes; a fresh one starts blank and
+      // shuffled (practice answers never carry over).
+      final bool restored = _examAnswers.isEmpty && _restoreExam();
+      setState(() {
+        _mode = mode;
+        _elapsed = 0;
+        if (!restored && _examAnswers.isEmpty) {
+          _remaining = _examSeconds;
+          _pos = 0;
+          _order = List<int>.of(_order)..shuffle();
+        }
+      });
       _startExamTimer();
+    } else {
+      setState(() {
+        _mode = mode;
+        _elapsed = 0;
+        _remaining = _examSeconds;
+        _order.sort();
+        _pos = widget.onlyIndices == null ? _resumePos() : 0;
+      });
     }
+    _rememberActivity();
   }
 
   void _startExamTimer() {
@@ -124,6 +219,8 @@ class _QuizScreenState extends State<QuizScreen> {
       });
       if (_remaining <= 0) {
         _submit();
+      } else if (_elapsed % 5 == 0) {
+        _saveExam();
       }
     });
   }
@@ -159,10 +256,17 @@ class _QuizScreenState extends State<QuizScreen> {
         option == _question.answer,
       );
     }
+    widget.progress.recordActiveDay();
     if (_mode == QuizMode.practice) {
       await widget.progress
           .saveAnswers(widget.day.day, _practiceAnswers, _flags);
+      if (widget.onlyIndices == null) {
+        await widget.progress.savePracticePos(widget.day.day, _qi);
+      }
+    } else {
+      _saveExam();
     }
+    _rememberActivity();
     if (_mode == QuizMode.practice) {
       _showExplanation(option);
     }
@@ -177,7 +281,7 @@ class _QuizScreenState extends State<QuizScreen> {
         }
         _autoAdvance = Timer(const Duration(milliseconds: 1400), () {
           if (mounted && _pos < _order.length - 1) {
-            setState(() => _pos++);
+            _setPos(_pos + 1);
           }
         });
       } else {
@@ -277,7 +381,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     onPressed: () {
                       Navigator.of(ctx).pop();
                       if (_pos < _order.length - 1) {
-                        setState(() => _pos++);
+                        _setPos(_pos + 1);
                       }
                     },
                   ),
@@ -334,10 +438,17 @@ class _QuizScreenState extends State<QuizScreen> {
         _flags.add(_qi);
       }
     });
+    widget.progress.recordActiveDay();
     if (_mode == QuizMode.practice) {
       await widget.progress
           .saveAnswers(widget.day.day, _practiceAnswers, _flags);
+      if (widget.onlyIndices == null) {
+        await widget.progress.savePracticePos(widget.day.day, _qi);
+      }
+    } else {
+      _saveExam();
     }
+    _rememberActivity();
   }
 
   void _submit() {
@@ -352,6 +463,20 @@ class _QuizScreenState extends State<QuizScreen> {
         .length;
     if (widget.onlyIndices == null) {
       widget.progress.saveBest(widget.day.day, score);
+      widget.progress.clearExamState(widget.day.day);
+      if (_mode == QuizMode.exam) {
+        final int wrong = _order
+            .where((int i) =>
+                _answers.containsKey(i) &&
+                _answers[i] != _questions[i].answer)
+            .length;
+        widget.progress.recordExamResult(
+          widget.day.day,
+          correct: score,
+          wrong: wrong,
+          total: _order.length,
+        );
+      }
     }
     if (_mode == QuizMode.exam) {
       for (final int i in _order) {
@@ -390,9 +515,9 @@ class _QuizScreenState extends State<QuizScreen> {
             onHorizontalDragEnd: (DragEndDetails details) {
               final double v = details.primaryVelocity ?? 0;
               if (v < -250 && _pos < _order.length - 1) {
-                setState(() => _pos++);
+                _setPos(_pos + 1);
               } else if (v > 250 && _pos > 0) {
-                setState(() => _pos--);
+                _setPos(_pos - 1);
               }
             },
             child: Padding(
@@ -573,7 +698,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       _NavText(
                         label: '← আগের',
                         enabled: _pos > 0,
-                        onTap: () => setState(() => _pos--),
+                        onTap: () => _setPos(_pos - 1),
                       ),
                       Expanded(
                         child: _Dots(
@@ -582,14 +707,14 @@ class _QuizScreenState extends State<QuizScreen> {
                           answered: _order
                               .map((int i) => _answers.containsKey(i))
                               .toList(),
-                          onTap: (int i) => setState(() => _pos = i),
+                          onTap: _setPos,
                         ),
                       ),
                       if (_pos < _order.length - 1)
                         _NavText(
                           label: 'পরের →',
                           enabled: true,
-                          onTap: () => setState(() => _pos++),
+                          onTap: () => _setPos(_pos + 1),
                         )
                       else
                         _NavText(

@@ -4,6 +4,7 @@ import 'data_service.dart';
 import 'day_screen.dart';
 import 'library_screen.dart';
 import 'models.dart';
+import 'profile_screen.dart';
 import 'update_check.dart';
 import 'widgets.dart';
 
@@ -94,6 +95,25 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                 ),
                               ],
+                            ),
+                            const Spacer(),
+                            // Round profile icon (user direction
+                            // 2026-12-30): opens the profile screen
+                            // with all progress. Home itself stays
+                            // minimal — icon only, no stats here.
+                            _ProfileButton(
+                              scale: s,
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (BuildContext context) =>
+                                        ProfileScreen(
+                                      days: list,
+                                      progress: progress,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -402,6 +422,67 @@ class _PageButton extends StatelessWidget {
             shadows: floatShadow,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Round glossy 3D profile button, same press-sink feel as the back
+/// button and pill buttons.
+class _ProfileButton extends StatefulWidget {
+  const _ProfileButton({required this.scale, required this.onPressed});
+
+  final double scale;
+  final VoidCallback onPressed;
+
+  @override
+  State<_ProfileButton> createState() => _ProfileButtonState();
+}
+
+class _ProfileButtonState extends State<_ProfileButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final double size = 52 * widget.scale;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onPressed,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0)
+          ..scaleByDouble(_pressed ? 0.92 : 1, _pressed ? 0.92 : 1, 1, 1),
+        transformAlignment: Alignment.center,
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Colors.white.withValues(alpha: 0.85),
+              Colors.white.withValues(alpha: 0.35),
+              Colors.white.withValues(alpha: 0.15),
+            ],
+            stops: const <double>[0, 0.45, 1],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.95)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: ink.withValues(alpha: 0.28),
+              offset: Offset(0, _pressed ? 1 : 6),
+            ),
+            BoxShadow(
+              color: ink.withValues(alpha: 0.25),
+              offset: Offset(0, _pressed ? 3 : 14),
+              blurRadius: _pressed ? 6 : 24,
+            ),
+          ],
+        ),
+        child: Icon(Icons.person, size: 30 * widget.scale, color: ink),
       ),
     );
   }

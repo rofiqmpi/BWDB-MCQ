@@ -154,7 +154,154 @@ class ProgressStore {
     final Map<String, dynamic> data = _read(day);
     data['ans'] = <String, int>{};
     data['flag'] = <int>[];
+    data.remove('pos');
+    data.remove('exam');
     await _write(day, data);
+  }
+
+  // --- Resume position ---------------------------------------------------
+  // Where the user left off, per day, so reopening practice lands on
+  // the same question instead of starting again from the first one
+  // (user direction 2026-12-30: 70 solved, reopen, continue at 71).
+  // Stored inside the day document, so Firebase sync carries it too.
+
+  /// Saved practice position (index into the day's question list).
+  int? practicePos(int day) => _read(day)['pos'] as int?;
+
+  Future<void> savePracticePos(int day, int pos) async {
+    final Map<String, dynamic> data = _read(day);
+    if (data['pos'] == pos) return;
+    data['pos'] = pos;
+    await _write(day, data);
+  }
+
+  /// Saved in-progress exam: shuffled order, position, answers and
+  /// seconds left, so an interrupted exam resumes where it stopped.
+  Map<String, dynamic>? examState(int day) =>
+      _read(day)['exam'] as Map<String, dynamic>?;
+
+  Future<void> saveExamState(
+    int day, {
+    required List<int> order,
+    required int pos,
+    required Map<int, int> answers,
+    required int remaining,
+  }) async {
+    final Map<String, dynamic> data = _read(day);
+    data['exam'] = <String, dynamic>{
+      'order': order,
+      'pos': pos,
+      'ans': answers.map(
+        (int k, int v) => MapEntry<String, int>(k.toString(), v),
+      ),
+      'left': remaining,
+    };
+    await _write(day, data);
+  }
+
+  Future<void> clearExamState(int day) async {
+    final Map<String, dynamic> data = _read(day);
+    if (data.remove('exam') != null) {
+      await _write(day, data);
+    }
+  }
+
+  // --- Profile -----------------------------------------------------------
+  // Name, last activity (for the profile "continue" entry), exam
+  // history and active days (streak). Kept on the device.
+
+  static const String _nameKey = 'profile_name';
+  static const String _lastKey = 'last_activity_v1';
+  static const String _examHistoryKey = 'exam_history_v1';
+  static const String _activeDaysKey = 'active_days_v1';
+
+  String get profileName => _prefs.getString(_nameKey) ?? '';
+
+  Future<void> saveProfileName(String name) =>
+      _prefs.setString(_nameKey, name.trim());
+
+  /// Most recent study activity: {day, mode, pos} or null.
+  Map<String, dynamic>? lastActivity() {
+    final String? raw = _prefs.getString(_lastKey);
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> saveLastActivity(int day, String mode, int pos) =>
+      _prefs.setString(
+        _lastKey,
+        jsonEncode(<String, dynamic>{'day': day, 'mode': mode, 'pos': pos}),
+      );
+
+  /// Past exam results, newest first:
+  /// {day, correct, wrong, total, ts} (epoch milliseconds).
+  List<Map<String, dynamic>> examHistory() {
+    final String? raw = _prefs.getString(_examHistoryKey);
+    if (raw == null) return <Map<String, dynamic>>[];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+    } on FormatException {
+      return <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<void> recordExamResult(
+    int day, {
+    required int correct,
+    required int wrong,
+    required int total,
+  }) async {
+    final List<Map<String, dynamic>> history = examHistory()
+      ..insert(0, <String, dynamic>{
+        'day': day,
+        'correct': correct,
+        'wrong': wrong,
+        'total': total,
+        'ts': DateTime.now().millisecondsSinceEpoch,
+      });
+    await _prefs.setString(
+      _examHistoryKey,
+      jsonEncode(history.take(50).toList()),
+    );
+  }
+
+  /// Mark today as an active study day (for the streak).
+  Future<void> recordActiveDay() async {
+    final int today = _todayEpochDay;
+    final List<int> days = activeDays();
+    if (!days.contains(today)) {
+      days.add(today);
+      await _prefs.setString(_activeDaysKey, jsonEncode(days));
+    }
+  }
+
+  List<int> activeDays() {
+    final String? raw = _prefs.getString(_activeDaysKey);
+    if (raw == null) return <int>[];
+    try {
+      return (jsonDecode(raw) as List<dynamic>).cast<int>();
+    } on FormatException {
+      return <int>[];
+    }
+  }
+
+  /// Consecutive active days ending today (or yesterday, so the
+  /// streak is not shown broken before today's study).
+  int get streakDays {
+    final Set<int> days = activeDays().toSet();
+    int cursor = _todayEpochDay;
+    if (!days.contains(cursor)) cursor--;
+    int streak = 0;
+    while (days.contains(cursor)) {
+      streak++;
+      cursor--;
+    }
+    return streak;
   }
 
   // --- Spaced repetition -------------------------------------------------
