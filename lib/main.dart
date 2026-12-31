@@ -46,13 +46,20 @@ Future<void> main() async {
   unawaited(sync.init());
   // Silent online refresh: new days arrive without reinstall or update,
   // then stay cached for offline use. Failure changes nothing.
-  unawaited(
-    data.refresh().then((List<DayData>? merged) {
-      if (merged != null && merged.length >= days.value.length) {
-        days.value = merged;
-      }
-    }),
-  );
+  Future<void> refreshDays() async {
+    List<DayData>? merged = await data.refresh();
+    if (merged == null) {
+      // One quiet retry: a transient network/CDN hiccup must not
+      // leave the home button on yesterday's day.
+      await Future<void>.delayed(const Duration(seconds: 5));
+      merged = await data.refresh();
+    }
+    if (merged != null && merged.length >= days.value.length) {
+      days.value = merged;
+    }
+  }
+
+  unawaited(refreshDays());
 }
 
 class BwdbApp extends StatelessWidget {

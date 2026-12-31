@@ -59,8 +59,11 @@ class DataService {
   /// Returns null on any failure (offline, timeout, bad payload).
   Future<List<DayData>?> refresh() async {
     try {
+      // Cache-bust: raw.githubusercontent CDN can serve a stale copy
+      // for minutes after the daily push, hiding the newest day.
       final http.Response response = await http
-          .get(Uri.parse(remoteUrl))
+          .get(Uri.parse(
+              '$remoteUrl?t=${DateTime.now().millisecondsSinceEpoch}'))
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) {
         return null;
