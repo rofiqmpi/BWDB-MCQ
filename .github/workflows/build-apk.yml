@@ -3,6 +3,11 @@ name: Build BWDB MCQ APK
 on:
   push:
     branches: [main]
+    # Daily question content must NEVER trigger an app build/update:
+    # new days arrive silently online via days.json fetch in the app.
+    # Only real code changes build a new APK (and bump version.json).
+    paths-ignore:
+      - 'assets/days.json'
   workflow_dispatch:
 
 permissions:
